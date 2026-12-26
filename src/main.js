@@ -9,6 +9,7 @@ import { createOcean } from './scene/ocean.js';
 import { createBeacon } from './scene/beacon.js';
 import { createRocks } from './scene/rocks.js';
 import { createEmbers } from './scene/embers.js';
+import { createHorse } from './scene/horse.js';
 import './style.css';
 
 const canvas = document.querySelector('#scene');
@@ -29,11 +30,12 @@ const uniforms = {
 const beacon = createBeacon();
 const rocks = createRocks();
 const embers = createEmbers();
+const horse = createHorse();
 const moon = new THREE.DirectionalLight(0x9fb4ff, 1.4);
 moon.position.set(-8, 10, 4);
 scene.add(
   createSky(uniforms), createOcean(uniforms),
-  beacon.group, rocks.group, embers.points,
+  beacon.group, rocks.group, embers.points, horse.group,
   moon, new THREE.HemisphereLight(0x8090ff, 0x101020, 0.8)
 );
 
@@ -108,6 +110,7 @@ renderer.setAnimationLoop(() => {
   beacon.update(t, dt, boost, uniforms.uGlow.value);
   rocks.update(t, dt);
   embers.update(dt, boost, uniforms.uGlow.value);
+  horse.update(dt, boost, uniforms.uGlow.value);
 
   if (intro < 1) {
     intro = Math.min(1, intro + dt / INTRO_SECONDS);

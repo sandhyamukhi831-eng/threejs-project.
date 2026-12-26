@@ -1,6 +1,6 @@
 # The Beacon
 
-A cinematic, interactive Three.js scene built with Vite: a glowing crystal over a night sea.
+A cinematic, interactive Three.js scene built with Vite: a glowing crystal over a night sea, circled by a galloping horse.
 
 ## Run it
 
@@ -37,5 +37,5 @@ index.html           page and canvas
 vite.config.js       build settings
 src/main.js          renderer, camera, input, animation loop
 src/style.css        full-screen layout and hint text
-src/scene/           sky, ocean, beacon, rocks, embers, colour moods
+src/scene/           sky, ocean, beacon, rocks, embers, horse, colour moods
 ```
