@@ -79,3 +79,25 @@ scripts/audio.py        sound effects and drone
 ```
 
 Edit `LINES` and `SHOTS` in `short.js` to change the script or camera.
+
+## The short: "The Golden Floor"
+
+A 50-second vertical animated short about getting trapped in a grain bin, timed to a voiceover.
+
+1. Put the voiceover at `assets/voiceover.m4a` (it is not committed, because this repository is public).
+2. Preview: `npm run dev`, open http://localhost:5173/grain.html and press Play.
+3. Render: `node scripts/render-grain.mjs` (needs ffmpeg, Python 3 with NumPy and `npx playwright install chromium`).
+   It writes `renders/golden-floor.mp4`. No dev server is needed.
+
+```
+grain.html                  preview page
+src/grain/timeline.js       line timings and camera shots
+src/grain/short.js          acting, props, captions
+src/grain/world.js          bin, corn, cutaway, switch, rescue walls
+src/grain/cast.js           character styles and faces
+src/grain/vendor/           character system from cartoon-shorts-kit (MIT, licences included)
+scripts/render-grain.mjs    MP4 render
+scripts/audio-grain.py      sound effects
+```
+
+Caption timing follows the pauses between lines; timing of single words is estimated.
