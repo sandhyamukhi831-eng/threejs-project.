@@ -146,7 +146,7 @@ export function createShort(canvas, width, height) {
       o.shadow = k > 0.9 ? 0.4 : 0; o.ground = 0;
       o.crouch = 0.75 * (1 - ramp(t, 43.6, 44.6)); o.face = t < 44.6 ? FACES.tired : t < 46.6 ? FACES.flat : t < 48.6 ? FACES.shock : FACES.sly;
       o.handR = [0.8, mix(-0.2, 0.3, ramp(t, 43.6, 44.6)), 0.5]; o.handL = [-0.8, mix(-0.2, 0.3, ramp(t, 43.6, 44.6)), 0.5];
-      const r = ramp(t, 48.6, 49.6);
+      const r = ramp(t, 47.9, 49.1);
       if (r > 0) { o.crouch += r * 0.55; o.x -= r * 3.4; o.z += r * 0.6; o.y -= r * dip * 0.6; o.ground = o.y; o.lean = [-0.5 * r, 0.12 * r]; o.handRAt = [mix(o.x + 0.7, o.x - 1, r), mix(1.6, o.y + 1, r), mix(0.7, 1.4, r)]; }
     }
     return { o, dip, buried };
