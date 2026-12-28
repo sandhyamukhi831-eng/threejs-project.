@@ -54,6 +54,7 @@ npm run render:sword              # writes renders/sword-short.mp4 (needs ffmpeg
 - Script and caption timing: `src/sword/timeline.js`
 - Camera and animation: `src/sword/short.js`
 - Procedural models (blade, hands, limbs, textures): `src/sword/models.js`
+- PBR materials (generated normal and roughness maps): `src/sword/pbr.js`
 - Fighters: `src/sword/fighter.js`
 - Arena, crowd and scenery: `src/sword/arena.js`
 - Music and sound effects: `scripts/audio-sword.mjs`

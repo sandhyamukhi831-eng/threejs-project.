@@ -1,4 +1,6 @@
 // Procedural modelling: every shape and texture is generated in code.
+import { createPBR } from './pbr.js';
+
 export function createModels(THREE) {
   const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
   const std = (color, roughness = 0.75, metalness = 0, more = {}) => new THREE.MeshStandardMaterial({ color, roughness, metalness, ...more });
@@ -24,13 +26,25 @@ export function createModels(THREE) {
     }
   }, 6, 3);
 
+  const pbr = createPBR(THREE);
+  // Physical material using one set of maps; the roughness map holds the real values.
+  const phys = (color, metalness, maps, more = {}) =>
+    new THREE.MeshPhysicalMaterial({ color, metalness, roughness: 1, ...maps, ...more });
+  const both = { side: THREE.DoubleSide };
   const M = {
-    plate: new THREE.MeshPhysicalMaterial({ color: 0x59636f, roughness: 0.3, metalness: 0.9, clearcoat: 0.6, side: THREE.DoubleSide }),
-    steel: std(0xdde3ea, 0.22, 0.95, { side: THREE.DoubleSide }),
-    mail: std(0xffffff, 0.45, 0.8, { map: mailTex, bumpMap: mailTex, bumpScale: 2, side: THREE.DoubleSide }),
-    brass: std(0xc9a14a, 0.35, 0.8), skin: std(0xd9a37c, 0.6), leather: std(0x5a3720, 0.8),
-    cloth: std(0x1f6f6b, 0.9, 0, { side: THREE.DoubleSide }), dark: std(0x2b2f36, 0.85),
-    red: std(0xb3261e, 0.9), white: std(0xffffff, 0.3), iris: std(0x1b2430, 0.2), lip: std(0x8a4b3c),
+    plate: phys(0x737d8a, 1, pbr.hammered, { clearcoat: 0.5, clearcoatRoughness: 0.15, ...both }),
+    steel: phys(0xdfe4ea, 1, pbr.brushed, both),
+    blued: phys(0x8d949c, 0.95, pbr.brushed),
+    mail: phys(0xffffff, 0.9, pbr.rings, { map: mailTex, ...both }),
+    brass: phys(0xd4a84b, 1, pbr.hammered),
+    skin: phys(0xd9a37c, 0, pbr.pores, { sheen: 0.4, sheenColor: new THREE.Color(0xff9c80), sheenRoughness: 0.6 }),
+    leather: phys(0x5a3720, 0, pbr.grain, { clearcoat: 0.15, clearcoatRoughness: 0.6 }),
+    cloth: phys(0x1f6f6b, 0, pbr.weave, { sheen: 1, sheenColor: new THREE.Color(0x7fd6cf), sheenRoughness: 0.5, ...both }),
+    dark: phys(0x2b2f36, 0, pbr.weave),
+    red: phys(0xb3261e, 0, pbr.weave, { sheen: 1, sheenColor: new THREE.Color(0xff7a6b) }),
+    white: phys(0xffffff, 0, {}, { roughness: 0.2, clearcoat: 1 }),
+    iris: phys(0x1b2430, 0, {}, { roughness: 0.1, clearcoat: 1 }),
+    lip: phys(0x8a4b3c, 0, pbr.pores),
   };
 
   const add = (p, geo, mat, x = 0, y = 0, z = 0) => {
@@ -60,16 +74,19 @@ export function createModels(THREE) {
   // Blade: a diamond cross-section lofted along its length.
   function blade(stations) {
     const ring = ([y, w, t]) => [V(w, y, 0), V(0, y, t), V(-w, y, 0), V(0, y, -t)];
-    const pos = [];
+    const pos = [], uv = [];
     for (let i = 0; i < stations.length - 1; i++) {
       const a = ring(stations[i]), b = ring(stations[i + 1]);
       for (let j = 0; j < 4; j++) {
         const k = (j + 1) % 4;
-        for (const v of [a[j], b[k], a[k], a[j], b[j], b[k]]) pos.push(v.x, v.y, v.z);
+        for (const v of [a[j], b[k], a[k], a[j], b[j], b[k]]) {
+          pos.push(v.x, v.y, v.z); uv.push((v.x + v.z) * 8, v.y);
+        }
       }
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     geo.computeVertexNormals(); return geo;
   }
 
@@ -84,7 +101,7 @@ export function createModels(THREE) {
     for (const s of [-1, 1]) ball(g, 0.032, M.brass, s * 0.18, 0.34, 0);
     box(g, 0.085, 0.05, 0.045, M.brass, 0, 0.305, 0);
     add(g, blade([[0.32, 0.034, 0.008], [1.0, 0.029, 0.007], [1.28, 0.021, 0.005], [1.43, 0, 0]]), M.steel);
-    box(g, 0.01, 0.68, 0.017, std(0x8d949c, 0.4, 0.9), 0, 0.68, 0);
+    box(g, 0.01, 0.68, 0.017, M.blued, 0, 0.68, 0);
     return g;
   }
 
@@ -118,5 +135,5 @@ export function createModels(THREE) {
     return m;
   }
 
-  return { V, std, rnd, paint, speckle, M, add, ball, box, cyl, lathe, fold, tube, limb, sword, hand };
+  return { V, std, rnd, paint, speckle, pbr, M, add, ball, box, cyl, lathe, fold, tube, limb, sword, hand };
 }

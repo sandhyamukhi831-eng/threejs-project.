@@ -1,10 +1,11 @@
 // The tourney ground: turf, stands, crowd, tents, castle, trees, mountains and clouds.
 export function createArena(THREE, m, scene) {
-  const { std, rnd, paint, speckle, M, add, ball, box, cyl, lathe, fold, tube, V } = m;
+  const { std, rnd, paint, speckle, pbr, M, add, ball, box, cyl, lathe, fold, tube, V } = m;
   const PI = Math.PI, dummy = new THREE.Object3D();
 
   const turf = speckle('#5c9631', ['#6fae3a', '#4b7f27', '#82bd46', '#8a7a3e'], 14000, 3, 8, 40, 40);
-  const ground = add(scene, new THREE.PlaneGeometry(120, 120), std(0xffffff, 1, 0, { map: turf }));
+  pbr.blocks.normalMap.repeat.set(6, 3); pbr.blocks.roughnessMap.repeat.set(6, 3);
+  const ground = add(scene, new THREE.PlaneGeometry(120, 120), std(0xffffff, 1, 0, { map: turf, ...pbr.soil }));
   ground.rotation.x = -PI / 2; ground.castShadow = false;
   const scatter = (geo, mat, n, place, colors) => {
     const mesh = new THREE.InstancedMesh(geo, mat, n);
@@ -21,7 +22,7 @@ export function createArena(THREE, m, scene) {
   }, [0x74b33c, 0x5f9a32, 0x93c94f]);
 
   const grain = speckle('#8a5d34', ['#6e4726', '#a06f40', '#7c5230'], 2600, 2, 60, 1, 1);
-  const wood = std(0xffffff, 0.9, 0, { map: grain });
+  const wood = std(0xffffff, 1, 0, { map: grain, ...pbr.planks });
   for (let x = -8; x <= 8; x += 0.8) {
     box(scene, 0.11, 1.05 + rnd() * 0.15, 0.11, wood, x, 0.55, -3.6);
     for (const y of [0.45, 0.85]) box(scene, 0.82, 0.08, 0.05, wood, x + 0.4, y + (rnd() - 0.5) * 0.04, -3.53).rotation.z = (rnd() - 0.5) * 0.04;
@@ -82,7 +83,7 @@ export function createArena(THREE, m, scene) {
       g.fillRect(c * 64 + (r % 2) * 32 + 2, r * 32 + 2, 60, 28);
     }
   }, 6, 3);
-  const stone = std(0xffffff, 0.95, 0, { map: masonry });
+  const stone = std(0xffffff, 1, 0, { map: masonry, ...pbr.blocks });
   box(scene, 9, 2.6, 0.8, stone, -10, 1.3, -18);
   for (let x = -14.3; x < -5.5; x += 0.8) box(scene, 0.42, 0.45, 0.8, stone, x, 2.8, -18);
   for (const [x, h] of [[-14.5, 6], [-9, 4.6], [-5.5, 5.4]]) {
