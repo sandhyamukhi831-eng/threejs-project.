@@ -1,0 +1,16 @@
+name: Render sword short
+on: workflow_dispatch
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-montserrat
+      - run: npm install
+      - run: npx playwright install --with-deps chromium
+      - run: npm run render:sword
+      - uses: actions/upload-artifact@v4
+        with: { name: sword-short, path: renders/sword-short.mp4 }

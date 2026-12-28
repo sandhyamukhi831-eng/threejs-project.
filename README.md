@@ -39,3 +39,20 @@ src/main.js          renderer, camera, input, animation loop
 src/style.css        full-screen layout and hint text
 src/scene/           sky, ocean, beacon, rocks, embers, horse, colour moods
 ```
+
+## Sword short: the murder stroke
+
+An original 46 s vertical (9:16) animated short about the Mordhau, built from procedural Three.js models.
+
+```bash
+npm install
+npm run dev                       # then open http://localhost:5173/sword.html
+npx playwright install chromium   # once
+npm run render:sword              # writes renders/sword-short.mp4 (needs ffmpeg)
+```
+
+- Script and caption timing: `src/sword/timeline.js`
+- Scene, characters, camera: `src/sword/short.js`
+- Music and sound effects: `scripts/audio-sword.mjs`
+- Narration (optional): save it as `assets/sword-voice.mp3`, then render again
+- Render on GitHub: once this is on `main`, use Actions > Render sword short > Run workflow, then download the artifact
