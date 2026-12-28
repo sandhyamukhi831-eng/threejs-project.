@@ -287,17 +287,26 @@ export function createShort(canvas, width, height) {
       person(WORKER, { x: 200, y: -2.3 - down * 1.1, z: -0.4, face: t < 30.4 ? FACES.scared : FACES.shock, shadow: 0,
         handR: [0.95, 1.8 + Math.sin(t * 8) * 0.2, 0.2], handL: [-0.95, 1.8 - Math.sin(t * 8) * 0.2, 0.2] });
     } else {
-      const off = t >= 37.0;
-      const run = ramp(t, 35.9, 36.8);
-      const boss = person(BOSS, { x: mix(-197.2, -200.4, run), y: 0, z: 0.5, face: off ? FACES.scared : FACES.strain,
-        liftR: run < 1 ? Math.max(0, Math.sin(t * 18)) * 0.4 : 0, liftL: run < 1 ? Math.max(0, -Math.sin(t * 18)) * 0.4 : 0,
-        handRAt: t > 36.8 && t < 37.3 ? [-201.6, 3.3, 0.2] : undefined, handR: off && t >= 37.3 ? [0.2, 2.2, 0.35] : [0.7, 0.6, 0.2],
-        head: off && t >= 37.3 ? { tilt: 0.12 } : undefined });
-      wear(bossHat, boss, 0.3);
-      if (t >= 37.3) { phone.visible = true; phone.position.copy(boss.jt.handR); }
-      world.lever.rotation.z = mix(0.7, -2.3, ramp(t, 36.9, 37.15));
-      world.pulley.rotation.x = off ? 37 * 9 + (1 - Math.exp(-(t - 37) * 3)) * 3 : t * 9;
+      const starting = t < 30;                         // the insert where someone switches it on
+      const off = starting ? t < 18.55 : t >= 37.0;
+      const flip = starting ? ramp(t, 18.4, 18.65) : 1 - ramp(t, 36.9, 37.15);
+      world.lever.rotation.z = mix(-2.3, 0.45, flip);
+      const reach = starting ? 1 - ramp(t, 18.85, 19.4) : 0;
+      world.hand.visible = starting;
+      const a = world.lever.rotation.z;
+      world.hand.position.set(world.lever.position.x - Math.sin(a) * 1.25 - (1 - reach) * 1.6, world.lever.position.y + Math.cos(a) * 1.25 - (1 - reach) * 0.4, 0.55);
+      const spin = starting ? (off ? 0 : (t - 18.55) * 9) : off ? 37 * 9 + (1 - Math.exp(-(t - 37) * 3)) * 3 : t * 9;
+      world.pulley.rotation.z = -spin; world.driven.rotation.z = -spin * 0.49;
       world.lampMat.color.set(off ? '#ff5a48' : '#5cff7a'); world.lampMat.emissive.set(off ? '#dd2211' : '#22dd44');
+      if (!starting) {
+        const run = ramp(t, 35.9, 36.8);
+        const boss = person(BOSS, { x: mix(-197.2, -200.2, run), y: 0, z: 0.7, face: off ? FACES.scared : FACES.strain,
+          liftR: run < 1 ? Math.max(0, Math.sin(t * 18)) * 0.4 : 0, liftL: run < 1 ? Math.max(0, -Math.sin(t * 18)) * 0.4 : 0,
+          handRAt: t > 36.8 && t < 37.3 ? [-200.9, 3.1, 0.5] : undefined, handR: off && t >= 37.3 ? [0.2, 2.2, 0.35] : [0.7, 0.6, 0.2],
+          head: off && t >= 37.3 ? { tilt: 0.12 } : undefined });
+        wear(bossHat, boss, 0.3);
+        if (t >= 37.3) { phone.visible = true; phone.position.copy(boss.jt.handR); }
+      }
     }
 
     caption(t);

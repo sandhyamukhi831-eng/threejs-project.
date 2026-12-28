@@ -94,6 +94,7 @@ grain.html                  preview page
 src/grain/timeline.js       line timings and camera shots
 src/grain/short.js          acting, props, captions
 src/grain/world.js          bin, corn, cutaway, switch, rescue walls
+src/grain/hard.js           hard-surface parts: bevelled plates, bolts, beams, motor, auger
 src/grain/cast.js           character styles and faces
 src/grain/vendor/           character system from cartoon-shorts-kit (MIT, licences included)
 scripts/render-grain.mjs    MP4 render

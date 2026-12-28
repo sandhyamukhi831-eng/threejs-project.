@@ -1,4 +1,6 @@
 // The sets: corrugated grain bin, golden corn, cutaway with hourglass, machine switch, rescue walls.
+import { createHard } from './hard.js';
+
 export const rand = (i) => { const s = Math.sin(i * 91.7) * 43758.5; return s - Math.floor(s); };
 
 export function createProps(THREE) {
@@ -32,6 +34,8 @@ export function buildWorld(THREE, scene) {
   const dark = mat('#2c343d', { metalness: 0.5, roughness: 0.5 });
   const wood = worn('#96603a', 3);
   const red = worn('#c63f2c', 5), yellow = worn('#eab02a', 6);
+  const H = createHard(THREE, P);
+  const { metal, rbox, tube, bar, bolts, plate } = H;
 
   // ---------- the bin ----------
   const bin = new THREE.Group(); scene.add(bin);
@@ -44,14 +48,28 @@ export function buildWorld(THREE, scene) {
   shellGeo.computeVertexNormals();
   const wall = add(bin, shellGeo, worn('#8d9dab', 11, { side: THREE.BackSide, metalness: 0.55, roughness: 0.42 }, [8, 3]), 0, 7, 0);
   wall.castShadow = false;
+  const arc = Math.PI * 2 - 2.7, rows = [];
   for (let i = 0; i < 15; i++) {
-    const a = 1.35 + (i / 14) * (Math.PI * 2 - 2.7), x = Math.sin(a) * 11.3, z = Math.cos(a) * 11.3;
-    box(bin, 0.18, 22, 0.18, dark, x, 7, z);
-    for (let y = 0; y < 14; y += 1.3) add(bin, new THREE.SphereGeometry(0.09, 8, 6), steel, x * 0.985, y, z * 0.985);
+    const a = 1.35 + (i / 14) * arc, x = Math.sin(a) * 11.25, z = Math.cos(a) * 11.25;
+    const post = new THREE.Group(); post.position.set(x, 7, z); post.rotation.y = a; bin.add(post);
+    rbox(post, 0.34, 22, 0.08, metal.galv, 0, 0, 0, 0.03);
+    rbox(post, 0.1, 22, 0.24, metal.iron, 0, 0, -0.1, 0.03);
+    for (let y = -6.6; y < 10; y += 0.55) for (const q of [-0.11, 0.11])
+      rows.push([x + Math.cos(a) * q - Math.sin(a) * 0.05, 7 + y, z - Math.sin(a) * q - Math.cos(a) * 0.05, -Math.sin(a), 0, -Math.cos(a)]);
   }
-  // ladder
-  for (const x of [-7.6, -6.4]) box(bin, 0.14, 16, 0.14, yellow, x, 7, -8.2);
-  for (let y = 0; y < 15; y += 0.6) box(bin, 1.2, 0.09, 0.09, yellow, -7, y, -8.2);
+  bolts(bin, rows, 0.045);
+  for (const y of [0.9, 4.2, 7.5, 10.8]) {
+    const hoop = add(bin, new THREE.TorusGeometry(11.3, 0.11, 8, 120, arc), metal.galv, 0, y, 0);
+    hoop.rotation.set(Math.PI / 2, 0, Math.PI / 2 - (1.35 + arc)); hoop.castShadow = false;
+  }
+  // caged ladder with wall brackets
+  for (const x of [-7.65, -6.35]) rbox(bin, 0.13, 16, 0.22, metal.yellow, x, 7, -8.2);
+  for (let y = 0; y < 15; y += 0.6) bar(bin, [-7.65, y, -8.2], [-6.35, y, -8.2], 0.055, metal.chrome);
+  for (let y = 2.6; y < 14; y += 1.5) {
+    tube(bin, [[-7.7, y, -8.2], [-7.85, y, -7.5], [-7, y, -7], [-6.15, y, -7.5], [-6.3, y, -8.2]], 0.05, metal.yellow, 24);
+    for (const x of [-7.65, -6.35]) bar(bin, [x, y, -8.2], [x, y, -9], 0.06, metal.iron);
+  }
+  for (const a of [-0.55, 0, 0.55]) bar(bin, [-7 + Math.sin(a) * 1.2, 2.6, -8.2 + Math.cos(a) * 1.2], [-7 + Math.sin(a) * 1.2, 13.1, -8.2 + Math.cos(a) * 1.2], 0.035, metal.yellow);
   // open hatch with the sky and fields behind the walkway
   const view = tex(512, 640, (g) => {
     const s = g.createLinearGradient(0, 0, 0, 420); s.addColorStop(0, '#4fa8e8'); s.addColorStop(1, '#d9f1ff');
@@ -64,12 +82,36 @@ export function buildWorld(THREE, scene) {
   });
   const hatch = new THREE.Group(); hatch.position.set(6.6, 3.9, -8.9); hatch.rotation.y = -0.62; bin.add(hatch);
   add(hatch, new THREE.PlaneGeometry(4.2, 5.2), new THREE.MeshBasicMaterial({ map: view, toneMapped: false }), 0, 0, 0.1).castShadow = false;
-  for (const x of [-2.2, 2.2]) box(hatch, 0.28, 5.5, 0.4, red, x, 0, 0.15);
-  for (const y of [-2.7, 2.7]) box(hatch, 4.7, 0.28, 0.4, red, 0, y, 0.15);
-  // wooden walkway
-  for (let i = 0; i < 9; i++) box(bin, 0.68, 0.22, 3.2, wood, 3.9 + i * 0.72, 1.09, -1.6);
-  for (const x of [3.9, 6.6, 9.3]) { box(bin, 0.25, 1.2, 0.25, dark, x, 0.45, -3); box(bin, 0.16, 1.7, 0.16, yellow, x, 2.05, -3.1); }
-  box(bin, 5.8, 0.14, 0.14, yellow, 6.6, 2.9, -3.1);
+  plate(hatch, 5.1, 6.1, 0.34, metal.red, 0, 0, 0.3, { r: 0.45, hole: [4.1, 5.1] });
+  const rim = [];
+  for (let y = -2.7; y <= 2.71; y += 0.6) for (const x of [-2.3, 2.3]) rim.push([x, y, 0.5]);
+  for (let x = -1.7; x <= 1.71; x += 0.566) for (const y of [-2.8, 2.8]) rim.push([x, y, 0.5]);
+  bolts(hatch, rim, 0.075);
+  const leaf = new THREE.Group(); leaf.position.set(-2.6, 0, 0.45); leaf.rotation.y = -2.55; hatch.add(leaf);
+  plate(leaf, 4.1, 5.1, 0.16, metal.galv, 2.1, 0, 0, { r: 0.4 });
+  for (const y of [-1.5, 0, 1.5]) rbox(leaf, 3.5, 0.22, 0.14, metal.iron, 2.1, y, -0.13, 0.05);
+  tube(leaf, [[3.5, 0.5, -0.1], [3.5, 0.5, -0.42], [3.5, -0.5, -0.42], [3.5, -0.5, -0.1]], 0.07, metal.chrome, 20);
+  for (const y of [-1.9, 1.9]) {
+    add(hatch, new THREE.CylinderGeometry(0.17, 0.17, 0.8, 20), metal.iron, -2.6, y, 0.55);
+    add(hatch, new THREE.SphereGeometry(0.13, 16, 10), metal.chrome, -2.6, y + 0.45, 0.55);
+    rbox(leaf, 0.7, 0.34, 0.1, metal.iron, 0.3, y, -0.1, 0.03);
+  }
+  // steel grating walkway on I-beams (deck top stays at y = 1.2)
+  for (const z of [-3.05, -0.15]) H.beam(bin, 6.5, 0.34, metal.red, 6.8, 0.93, z);
+  for (let x = 3.65; x <= 9.95; x += 0.17) rbox(bin, 0.06, 0.1, 3, metal.galv, x, 1.15, -1.6, 0.015);
+  for (const z of [-2.9, -2, -1.2, -0.3]) rbox(bin, 6.4, 0.06, 0.07, metal.iron, 6.8, 1.1, z, 0.015);
+  H.beam(bin, 3.1, 0.14, H.stripes, 3.6, 1.1, -1.6).rotation.y = Math.PI / 2;
+  const deckBolts = [];
+  for (let x = 3.8; x < 10; x += 0.5) deckBolts.push([x, 0.93, 0.02]);
+  bolts(bin, deckBolts, 0.05);
+  for (const x of [3.9, 6.6, 9.3]) {
+    for (const z of [-3.05, -0.15]) { rbox(bin, 0.22, 1.3, 0.22, metal.iron, x, 0.15, z); rbox(bin, 0.5, 0.08, 0.5, metal.iron, x, -0.45, z, 0.02); }
+    bar(bin, [x, 0.8, -0.15], [x, -0.2, -3.05], 0.05, metal.iron);
+    bar(bin, [x, 1.2, -3.15], [x, 3, -3.15], 0.07, metal.yellow);
+    add(bin, new THREE.CylinderGeometry(0.17, 0.17, 0.07, 20), metal.iron, x, 1.23, -3.15);
+    add(bin, new THREE.SphereGeometry(0.1, 14, 10), metal.yellow, x, 3, -3.15);
+  }
+  for (const y of [2.15, 2.95]) bar(bin, [3.9, y, -3.15], [9.3, y, -3.15], 0.065, metal.yellow);
   // light shaft
   const beam = new THREE.MeshBasicMaterial({ color: '#ffe7a8', transparent: true, opacity: 0.07, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
   const shaft = add(bin, new THREE.CylinderGeometry(1.2, 3.6, 18, 32, 1, true), beam, -3.2, 8, -4);
@@ -135,15 +177,28 @@ export function buildWorld(THREE, scene) {
     spray.instanceMatrix.needsUpdate = true;
   }
 
-  // ---------- rescue walls: four curved steel panels ----------
+  // ---------- rescue walls: four ribbed, interlocking panels ----------
   const panels = [0, 1, 2, 3].map((i) => {
     const g = new THREE.Group(); bin.add(g);
     const front = i === 0;
-    const m = mat('#b9c6d0', { metalness: 0.7, roughness: 0.3, side: THREE.DoubleSide, transparent: front, opacity: front ? 0.4 : 1, depthWrite: !front });
-    const a0 = -Math.PI / 4 + (i * Math.PI) / 2;
-    const p = add(g, new THREE.CylinderGeometry(1.75, 1.75, 2.6, 24, 1, true, a0, Math.PI / 2 - 0.04), m);
-    p.castShadow = !front;
-    for (const y of [-1.2, 1.3]) add(g, new THREE.TorusGeometry(1.75, 0.07, 8, 24, Math.PI / 2 - 0.04), red, 0, y, 0).rotation.set(Math.PI / 2, 0, Math.PI / 2 - a0 - Math.PI / 2 + 0.04);
+    const skin = mat('#c3d0da', { metalness: 0.75, roughness: 0.28, side: THREE.DoubleSide, transparent: front, opacity: front ? 0.4 : 1, depthWrite: !front });
+    const a0 = -Math.PI / 4 + (i * Math.PI) / 2, span = Math.PI / 2 - 0.04;
+    const sheet = add(g, new THREE.CylinderGeometry(1.75, 1.75, 2.6, 32, 1, true, a0, span), skin);
+    sheet.castShadow = !front;
+    const at = (a, r, y) => [Math.sin(a) * r, y, Math.cos(a) * r];
+    const rivets = [];
+    for (const y of [-1.2, 0.4, 1.32]) {
+      const rail = add(g, new THREE.TorusGeometry(1.77, y === 0.4 ? 0.04 : 0.09, 10, 32, span), y === 0.4 ? metal.galv : metal.red, 0, y, 0);
+      rail.rotation.set(Math.PI / 2, 0, Math.PI / 2 - (a0 + span));
+    }
+    for (let n = 0; n <= 4; n++) {
+      const a = a0 + (span * n) / 4;
+      bar(g, at(a, 1.81, -1.25), at(a, 1.81, 1.3), n % 4 ? 0.035 : 0.075, n % 4 ? metal.galv : metal.iron);
+      for (let y = -0.9; y < 1.2; y += 0.3) rivets.push([...at(a, 1.84, y), Math.sin(a), 0, Math.cos(a)]);
+    }
+    bolts(g, rivets, 0.032);
+    tube(g, [at(a0 + span * 0.35, 1.75, 1.35), at(a0 + span * 0.38, 1.75, 1.75), at(a0 + span * 0.62, 1.75, 1.75), at(a0 + span * 0.65, 1.75, 1.35)], 0.06, metal.iron, 24);
+    for (const y of [-0.5, 0.9]) add(g, new THREE.CylinderGeometry(0.1, 0.1, 0.4, 14), metal.yellow, ...at(a0, 1.79, y));
     return g;
   });
   const inner = add(bin, new THREE.CircleGeometry(1.72, 48), mat('#ffffff', { map: cornMap }));
@@ -159,18 +214,29 @@ export function buildWorld(THREE, scene) {
   const slab = new THREE.ExtrudeGeometry(heap, { depth: 1.4, bevelEnabled: false, curveSegments: 24 });
   const uv = slab.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 3.5, uv.getY(i) / 3.5);
   add(cut, slab, corn, 0, 0, -2);
-  for (const x of [-6.15, 6.15]) box(cut, 0.3, 12, 2, steel, x, 1.6, -1.3);
+  for (const x of [-6.2, 6.2]) H.beam(cut, 12, 0.55, metal.galv, x, 1.6, -0.9).rotation.z = Math.PI / 2;
+  const seams = [];
+  for (let y = -3.8; y < 7.2; y += 0.55) for (const x of [-6.2, 6.2]) seams.push([x, y, -0.62]);
+  bolts(cut, seams, 0.08);
+  for (const x of [-4, 4]) { bar(cut, [x, -6.4, -1], [x * 0.9, -4.2, -1], 0.2, metal.iron); bar(cut, [x, -6.4, -1], [x * 0.2, -4.6, -1], 0.09, metal.iron); }
   box(cut, 12.4, 10, 0.2, worn('#76899a', 21, { metalness: 0.4 }, [4, 4]), 0, 2.6, -2.2);
   add(cut, new THREE.ConeGeometry(6.5, 2.4, 40, 1, true), worn('#8d9dab', 22, { side: THREE.DoubleSide }), 0, 8.7, -1.3);
   for (const x of [-0.65, 0.65]) box(cut, 0.3, 1.6, 1, dark, x, -5.4, -1);
-  cyl(cut, 0.55, 9, red, 4.6, -6, -0.6).rotation.z = Math.PI / 2;
+  const trough = add(cut, new THREE.CylinderGeometry(0.68, 0.68, 9, 32, 1, true, Math.PI, Math.PI), mat('#c43a28', { metalness: 0.35, roughness: 0.4, side: THREE.DoubleSide }), 3.8, -5.95, -0.5);
+  trough.rotation.z = Math.PI / 2;
+  const screw = H.auger(cut, 9, 0.56, 3.8, -5.95, -0.45);
+  for (const x of [-0.7, 2.4, 5.3, 8.3]) H.flange(cut, 0.8, metal.iron, x, -5.95, -0.55).children.slice(0, 2).forEach((d) => { d.visible = false; });
+  for (const y of [-5.28, -6.62]) bar(cut, [-0.7, y, -0.2], [8.3, y, -0.2], 0.07, metal.iron);
+  H.motor(cut, -1.6, -5.9, -0.5).rotation.y = Math.PI / 2;
   const stream = makeKernels(cut, 500);
   const glass = new THREE.MeshPhysicalMaterial({ color: '#dff4ff', transparent: true, opacity: 0.22, roughness: 0.03, clearcoat: 1, side: THREE.DoubleSide, depthWrite: false });
   const hg = new THREE.Group(); hg.position.set(-2.1, 5.4, 0); hg.scale.setScalar(0.8); cut.add(hg);
   const prof = [[1.6, -3], [1.65, -2.2], [1.1, -1], [0.14, 0], [1.1, 1], [1.65, 2.2], [1.6, 3]].map(([x, y]) => new THREE.Vector2(x, y));
   add(hg, new THREE.LatheGeometry(prof, 40), glass).castShadow = false;
   for (const y of [-3.25, 3.25]) cyl(hg, 2, 0.45, wood, 0, y, 0, 40);
-  for (const x of [-1.85, 1.85]) cyl(hg, 0.12, 6.2, wood, x, 0, 0);
+  const turned = [[0.001, -3.05], [0.2, -3], [0.11, -2.6], [0.17, -1.8], [0.08, -0.9], [0.19, 0], [0.08, 0.9], [0.17, 1.8], [0.11, 2.6], [0.2, 3], [0.001, 3.05]].map(([x, y]) => new THREE.Vector2(x, y));
+  for (const x of [-1.85, 1.85]) add(hg, new THREE.LatheGeometry(turned, 20), wood, x, 0, 0);
+  for (const y of [-3, 3]) add(hg, new THREE.TorusGeometry(2, 0.07, 10, 48), mat('#c99a42', { metalness: 0.85, roughness: 0.3 }), 0, y, 0).rotation.x = Math.PI / 2;
   const top = add(hg, new THREE.ConeGeometry(1.2, 1.7, 32), corn); top.rotation.x = Math.PI;
   const bottom = add(hg, new THREE.ConeGeometry(1.4, 1.5, 32), corn);
   const thread = cyl(hg, 0.07, 2.9, corn, 0, -1.45, 0, 8);
@@ -181,6 +247,7 @@ export function buildWorld(THREE, scene) {
       putKernel(stream, i, x, -0.9 - k * 5.4, -0.55 + rand(i + 3) * 0.08, 1.1);
     }
     stream.instanceMatrix.needsUpdate = true;
+    screw.rotation.x = t * 6;
     const q = Math.min(1, Math.max(0, (t - 27.2) / 5));
     top.position.y = 1 - q * 0.45; top.scale.setScalar(1 - q * 0.55);
     bottom.position.y = -2.7 + q * 0.4; bottom.scale.setScalar(0.45 + q * 0.55);
@@ -193,20 +260,58 @@ export function buildWorld(THREE, scene) {
   const tin = cyl(yard, 6, 14, worn('#aab8c2', 31, { metalness: 0.6 }, [6, 3]), 3.5, 7, -8, 64);
   tin.castShadow = false;
   for (let y = 0.5; y < 14; y += 1.2) add(yard, new THREE.TorusGeometry(6.02, 0.07, 8, 64), steel, 3.5, y, -8).rotation.x = Math.PI / 2;
-  box(yard, 2, 2.8, 0.7, worn('#66717c', 32, { metalness: 0.4 }), -1.8, 2.6, -0.6);
-  box(yard, 0.3, 2.6, 0.3, dark, -1.8, 0.9, -0.6);
-  const lever = new THREE.Group(); lever.position.set(-1.8, 2.5, 0.15); yard.add(lever);
-  box(lever, 0.2, 1.2, 0.2, steel, 0, 0.55, 0); add(lever, new THREE.SphereGeometry(0.28, 20, 14), red, 0, 1.2, 0);
+  // control enclosure
+  const px = -1.8;
+  plate(yard, 2.1, 2.9, 0.6, metal.galv, px, 2.6, -0.6, { r: 0.18 });
+  plate(yard, 1.82, 2.62, 0.07, worn('#7f8c96', 32, { metalness: 0.55 }), px, 2.6, -0.24, { r: 0.12 });
+  bolts(yard, [-0.78, 0.78].flatMap((x) => [-1.16, 1.16].map((y) => [px + x, 2.6 + y, -0.18])), 0.06);
+  for (const y of [1.8, 3.4]) add(yard, new THREE.CylinderGeometry(0.08, 0.08, 0.45, 14), metal.iron, px - 0.98, y, -0.22);
+  rbox(yard, 1.5, 0.26, 0.03, H.stripes, px, 1.55, -0.16, 0.01);
+  rbox(yard, 0.34, 1.5, 0.05, metal.iron, px + 0.45, 2.55, -0.18, 0.02);
+  for (const x of [-0.45, -0.1]) {
+    add(yard, new THREE.CylinderGeometry(0.17, 0.17, 0.08, 24), metal.chrome, px + x, 2.25, -0.17).rotation.x = Math.PI / 2;
+    add(yard, new THREE.CylinderGeometry(0.11, 0.13, 0.14, 24), x < -0.2 ? metal.red : metal.green, px + x, 2.25, -0.1).rotation.x = Math.PI / 2;
+  }
+  H.beam(yard, 2.6, 0.3, metal.iron, px, 0.75, -0.75).rotation.z = Math.PI / 2;
+  rbox(yard, 1.1, 0.12, 0.9, metal.iron, px, 0.06, -0.75, 0.03);
+  const lever = new THREE.Group(); lever.position.set(px + 0.45, 2.55, 0.1); yard.add(lever);
+  add(lever, new THREE.CylinderGeometry(0.2, 0.2, 0.3, 24), metal.iron).rotation.x = Math.PI / 2;
+  bar(lever, [0, 0, 0.15], [0, 1.15, 0.2], 0.085, metal.chrome);
+  add(lever, new THREE.SphereGeometry(0.24, 24, 16), metal.red, 0, 1.25, 0.2);
   const lampMat = mat('#5cff7a', { emissive: '#22dd44', emissiveIntensity: 2 });
-  add(yard, new THREE.SphereGeometry(0.2, 16, 12), lampMat, -1.8, 4.2, -0.4);
-  cyl(yard, 1, 1.6, yellow, 3, 1.1, -0.8).rotation.z = Math.PI / 2;
-  const pulley = new THREE.Group(); pulley.position.set(4.1, 1.1, -0.8); yard.add(pulley);
-  add(pulley, new THREE.TorusGeometry(0.75, 0.13, 10, 32), dark).rotation.y = Math.PI / 2;
-  for (let i = 0; i < 3; i++) box(pulley, 0.1, 1.45, 0.1, steel, 0, 0, 0).rotation.x = (i * Math.PI) / 3;
-  cyl(yard, 0.45, 9, red, 3.2, 3.6, -2.4).rotation.z = -0.9;
+  add(yard, new THREE.CylinderGeometry(0.3, 0.34, 0.18, 24), metal.iron, px - 0.3, 4.14, -0.6);
+  add(yard, new THREE.SphereGeometry(0.22, 24, 16), lampMat, px - 0.3, 4.34, -0.6);
+  for (const a of [0, Math.PI / 2]) add(yard, new THREE.TorusGeometry(0.29, 0.025, 8, 24, Math.PI), metal.chrome, px - 0.3, 4.24, -0.6).rotation.y = a;
+  tube(yard, [[px + 0.5, 4.05, -0.6], [px + 0.5, 4.6, -0.6], [px + 1.6, 4.7, -0.9], [1.1, 3.4, -1.4], [1.1, 1.9, -1.2]], 0.07, metal.iron);
+  // the hand of "someone", seen only when the machine is switched on
+  const hand = new THREE.Group(); yard.add(hand);
+  rbox(hand, 0.5, 0.42, 0.45, worn('#d9972f', 45), 0, 0, 0, 0.16);
+  for (let i = 0; i < 3; i++) rbox(hand, 0.14, 0.36, 0.2, worn('#d9972f', 46), -0.16 + i * 0.16, -0.1, -0.27, 0.07);
+  bar(hand, [-0.1, 0.05, 0.1], [-2.6, -0.6, 1.4], 0.22, mat('#3c4a5c'));
+  // drive: motor, belt, grooved pulleys and guard, turning the auger
+  H.motor(yard, 1.1, 1.0, -1.45);
+  rbox(yard, 1.7, 0.35, 1.8, worn('#9a948a', 33), 1.1, 0.05, -1.45, 0.08);
+  const wheel = (r, x, y) => {
+    const g = new THREE.Group(); g.position.set(x, y, -0.3); yard.add(g);
+    add(g, new THREE.TorusGeometry(r, 0.1, 12, 40), metal.iron);
+    for (let i = 0; i < 3; i++) rbox(g, 0.1, r * 1.9, 0.08, metal.chrome, 0, 0, 0, 0.02).rotation.z = (i * Math.PI) / 3;
+    add(g, new THREE.CylinderGeometry(0.16, 0.16, 0.28, 20), metal.red).rotation.x = Math.PI / 2;
+    return g;
+  };
+  const pulley = wheel(0.34, 1.1, 1.0), driven = wheel(0.7, 2.6, 2.1);
+  for (const s of [1, -1]) tube(yard, [[1.1 - 0.2 * s, 1.0 + 0.28 * s, -0.3], [2.6 - 0.41 * s, 2.1 + 0.57 * s, -0.3]], 0.07, metal.rubber, 4);
+  // inclined auger tube with bolted joints
+  const run = new THREE.Group(); run.position.set(2.6, 2.1, -0.9); run.rotation.z = 0.62; yard.add(run);
+  add(run, new THREE.CylinderGeometry(0.46, 0.46, 7, 32), metal.red, 3.5, 0, 0).rotation.z = Math.PI / 2;
+  for (let x = 0.1; x < 7; x += 1.7) H.flange(run, 0.62, metal.iron, x, 0, 0);
+  for (const x of [0.6, 3]) { bar(yard, [2.6 + x, 2.1 + x * 0.55, -0.9], [2.6 + x, 0, -0.2], 0.09, metal.iron); bar(yard, [2.6 + x, 2.1 + x * 0.55, -0.9], [2.6 + x, 0, -1.8], 0.09, metal.iron); }
+  // silo seams
+  const studs = [];
+  for (let y = 1.1; y < 9; y += 1.2) for (let a = -1.3; a < 0.7; a += 0.11) studs.push([3.5 + Math.sin(a) * 6.02, y, -8 + Math.cos(a) * 6.02, Math.sin(a), 0, Math.cos(a)]);
+  bolts(yard, studs, 0.06);
 
   function dust(t) {
     motes.forEach((m, i) => m.position.set(rand(i + 40) * 12 - 8 + Math.sin(t * 0.4 + i) * 0.3, (rand(i + 41) * 9 + t * 0.15) % 9 + 0.3, rand(i + 42) * 8 - 6));
   }
-  return { P, bin, cut, yard, shapeGround, shapeKernels, burst, surface, panels, inner, cutaway, lever, pulley, lampMat, dust };
+  return { P, bin, cut, yard, shapeGround, shapeKernels, burst, surface, panels, inner, cutaway, lever, pulley, driven, hand, lampMat, dust };
 }
