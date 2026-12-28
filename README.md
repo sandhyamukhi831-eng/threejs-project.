@@ -52,7 +52,10 @@ npm run render:sword              # writes renders/sword-short.mp4 (needs ffmpeg
 ```
 
 - Script and caption timing: `src/sword/timeline.js`
-- Scene, characters, camera: `src/sword/short.js`
+- Camera and animation: `src/sword/short.js`
+- Procedural models (blade, hands, limbs, textures): `src/sword/models.js`
+- Fighters: `src/sword/fighter.js`
+- Arena, crowd and scenery: `src/sword/arena.js`
 - Music and sound effects: `scripts/audio-sword.mjs`
 - Narration (optional): save it as `assets/sword-voice.mp3`, then render again
 - Render on GitHub: once this is on `main`, use Actions > Render sword short > Run workflow, then download the artifact
