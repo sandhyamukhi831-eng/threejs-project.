@@ -1,5 +1,6 @@
 // The sets: corrugated grain bin, golden corn, cutaway with hourglass, machine switch, rescue walls.
 import { createHard } from './hard.js';
+import { cornKernel, buildCountryside } from './procedural.js';
 
 export const rand = (i) => { const s = Math.sin(i * 91.7) * 43758.5; return s - Math.floor(s); };
 
@@ -143,8 +144,8 @@ export function buildWorld(THREE, scene) {
     }
     p.needsUpdate = uv.needsUpdate = true; sGeo.computeVertexNormals(); sGeo.computeBoundingSphere();
   }
-  const kernelGeo = new THREE.SphereGeometry(1, 7, 5);
-  const kernelMat = mat('#ffffff', { roughness: 0.35, emissive: '#3a2400' });
+  const kernelGeo = cornKernel(THREE);
+  const kernelMat = mat('#ffffff', { roughness: 0.35, emissive: '#3a2400', vertexColors: true });
   const makeKernels = (parent, count) => {
     const k = new THREE.InstancedMesh(kernelGeo, kernelMat, count);
     const c = new THREE.Color();
@@ -257,9 +258,9 @@ export function buildWorld(THREE, scene) {
   // ---------- the machine switch, outside ----------
   const yard = new THREE.Group(); yard.position.x = -200; scene.add(yard);
   box(yard, 40, 0.5, 20, worn('#b59b6a', 30, {}, [8, 4]), 0, -0.25, 0);
-  const tin = cyl(yard, 6, 14, worn('#aab8c2', 31, { metalness: 0.6 }, [6, 3]), 3.5, 7, -8, 64);
+  const tin = cyl(yard, 6, 14, worn('#aab8c2', 31, { metalness: 0.6 }, [6, 3]), 6.4, 7, -10, 64);
   tin.castShadow = false;
-  for (let y = 0.5; y < 14; y += 1.2) add(yard, new THREE.TorusGeometry(6.02, 0.07, 8, 64), steel, 3.5, y, -8).rotation.x = Math.PI / 2;
+  for (let y = 0.5; y < 14; y += 1.2) add(yard, new THREE.TorusGeometry(6.02, 0.07, 8, 64), steel, 6.4, y, -10).rotation.x = Math.PI / 2;
   // control enclosure
   const px = -1.8;
   plate(yard, 2.1, 2.9, 0.6, metal.galv, px, 2.6, -0.6, { r: 0.18 });
@@ -307,8 +308,10 @@ export function buildWorld(THREE, scene) {
   for (const x of [0.6, 3]) { bar(yard, [2.6 + x, 2.1 + x * 0.55, -0.9], [2.6 + x, 0, -0.2], 0.09, metal.iron); bar(yard, [2.6 + x, 2.1 + x * 0.55, -0.9], [2.6 + x, 0, -1.8], 0.09, metal.iron); }
   // silo seams
   const studs = [];
-  for (let y = 1.1; y < 9; y += 1.2) for (let a = -1.3; a < 0.7; a += 0.11) studs.push([3.5 + Math.sin(a) * 6.02, y, -8 + Math.cos(a) * 6.02, Math.sin(a), 0, Math.cos(a)]);
+  for (let y = 1.1; y < 9; y += 1.2) for (let a = -1.3; a < 0.7; a += 0.11) studs.push([6.4 + Math.sin(a) * 6.02, y, -10 + Math.cos(a) * 6.02, Math.sin(a), 0, Math.cos(a)]);
   bolts(yard, studs, 0.06);
+
+  buildCountryside(THREE, yard, P);
 
   function dust(t) {
     motes.forEach((m, i) => m.position.set(rand(i + 40) * 12 - 8 + Math.sin(t * 0.4 + i) * 0.3, (rand(i + 41) * 9 + t * 0.15) % 9 + 0.3, rand(i + 42) * 8 - 6));

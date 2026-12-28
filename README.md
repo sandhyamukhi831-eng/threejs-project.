@@ -98,7 +98,9 @@ src/grain/hard.js           hard-surface parts: bevelled plates, bolts, beams, m
 src/grain/cast.js           character styles and faces
 src/grain/vendor/           character system from cartoon-shorts-kit (MIT, licences included)
 scripts/render-grain.mjs    MP4 render
-scripts/audio-grain.py      sound effects
+scripts/audio-grain.py      original music and sound effects, ducked under the voice
 ```
 
 Caption timing follows the pauses between lines; timing of single words is estimated.
+
+`src/grain/procedural.js` generates the corn kernels, cornfield, hills, clouds and pebbles from code (no model files).

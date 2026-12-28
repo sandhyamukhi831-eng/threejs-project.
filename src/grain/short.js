@@ -24,7 +24,7 @@ export function createShort(screen, width, height) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
   renderer.setSize(width, height, false);
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap; // PCF honours shadow.radius, which sets how soft the edge is
   renderer.toneMapping = THREE.NeutralToneMapping;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#8fc9ee');
@@ -42,12 +42,12 @@ export function createShort(screen, width, height) {
   }
   scene.environment = new THREE.PMREMGenerator(renderer).fromScene(studio, 0.04).texture;
   scene.environmentIntensity = 0.55;
-  const hemi = new THREE.HemisphereLight('#cfe6ff', '#a8761f', 0.9);
-  const sun = new THREE.DirectionalLight('#ffe3ad', 2.5);
-  sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04;
+  const hemi = new THREE.HemisphereLight('#cfe6ff', '#a8761f', 0.8);
+  const sun = new THREE.DirectionalLight('#ffe3ad', 2.8);
+  sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.radius = 4.5; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04;
   Object.assign(sun.shadow.camera, { left: -13, right: 13, top: 13, bottom: -13, far: 70 });
   scene.add(hemi, sun, sun.target);
-  const lightDir = [0.42, 0.72, 0.55];
+  const lightDir = [0.68, 0.6, 0.42];
 
   const world = buildWorld(THREE, scene);
   const { mat, add, box } = world.P;
@@ -101,7 +101,9 @@ export function createShort(screen, width, height) {
       handR: o.handRAt ?? L(...(o.handR ?? [0.62, 0.3, 0.15])), handL: o.handLAt ?? L(...(o.handL ?? [-0.62, 0.3, 0.15])),
       head: o.head, face: o.face,
     };
-    const g = buildCharacter(pose, style, { cam: camera.position.toArray(), light: lightDir, ground: o.ground ?? o.y, shadowStrength: o.shadow ?? 0.4, shadow: '#5a3200' });
+    const g = buildCharacter(pose, style, { cam: camera.position.toArray(), light: lightDir, ground: o.ground ?? o.y, shadowStrength: (o.shadow ?? 0.4) * 0.6, shadow: '#5a3200' });
+    // the solid parts of the card throw a real shadow from the sun
+    g.traverse((m) => { if (m.isMesh && !m.material.transparent) m.castShadow = true; });
     scene.add(g); built.push(g);
     const jt = g.userData.joints, dir = camera.position.clone().sub(jt.head), dist = dir.length();
     dir.normalize();
@@ -240,7 +242,7 @@ export function createShort(screen, width, height) {
     camera.updateMatrixWorld();
 
     const x = Math.round(look.x / 200) * 200;
-    sun.position.set(x + 6, 13, 9); sun.target.position.set(x, 0, -1); sun.target.updateMatrixWorld();
+    sun.position.set(x + 11, 10, 6.5); sun.target.position.set(x, 0, -1); sun.target.updateMatrixWorld();
     world.bin.visible = x === 0; world.cut.visible = x === 200; world.yard.visible = x === -200;
 
     built.forEach((g) => { scene.remove(g); disposeCharacter(g); });

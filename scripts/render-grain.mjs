@@ -24,9 +24,9 @@ if (stills) {
   process.exit(0);
 }
 if (!existsSync(VOICE)) throw new Error(`Put your voiceover at ${VOICE}`);
-execFileSync('python3', ['scripts/audio-grain.py', 'renders/sfx.wav']);
-const ffmpeg = spawn('ffmpeg', ['-y', '-v', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-i', '-', '-i', VOICE, '-i', 'renders/sfx.wav',
-  '-filter_complex', '[1:a]aresample=44100,apad[v];[v][2:a]amix=inputs=2:normalize=0:duration=shortest,alimiter=limit=0.95[a]',
+execFileSync('python3', ['scripts/audio-grain.py', 'renders/bed.wav', VOICE]);
+const ffmpeg = spawn('ffmpeg', ['-y', '-v', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-i', '-', '-i', VOICE, '-i', 'renders/bed.wav',
+  '-filter_complex', '[1:a]aresample=44100,aformat=channel_layouts=stereo,apad[v];[v][2:a]amix=inputs=2:normalize=0:duration=shortest,loudnorm=I=-14:TP=-1.5:LRA=11,aresample=44100[a]',
   '-map', '0:v', '-map', '[a]', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '19', '-c:a', 'aac', '-b:a', '192k',
   '-t', String(DURATION), 'renders/golden-floor.mp4'], { stdio: ['pipe', 'inherit', 'inherit'] });
 for (let f = 0; f < Math.round(FPS * DURATION); f++) {
