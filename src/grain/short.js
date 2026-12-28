@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { buildCharacter, disposeCharacter } from './vendor/cartoon-kit/build.ts';
 import { local } from './vendor/cartoon-kit/skeleton.ts';
-import { LINES, SHOTS, DURATION } from './timeline.js';
+import { LINES, SEGMENTS, TRANSITION, DURATION } from './timeline.js';
 import { WORKER, BOSS, RESCUER, FACES } from './cast.js';
 import { buildWorld, rand } from './world.js';
 
@@ -17,22 +17,28 @@ const track = (t, pts) => {
   return pts[pts.length - 1][1];
 };
 
-export function createShort(canvas, width, height) {
+export function createShort(screen, width, height) {
+  screen.width = width; screen.height = height;
+  const out = screen.getContext('2d');
+  const canvas = document.createElement('canvas'); // the 3D view, composited onto the screen canvas
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
   renderer.setSize(width, height, false);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.NeutralToneMapping;
-  renderer.autoClear = false;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#8fc9ee');
-  const camera = new THREE.PerspectiveCamera(46, width / height, 0.1, 400);
+  const camera = new THREE.PerspectiveCamera(50, width / height, 0.1, 400);
 
   const studio = new THREE.Scene();
   studio.background = new THREE.Color('#90a8bd');
   for (const [c, x, y, z] of [['#fff6da', 2, 8, 4], ['#ffc46b', -8, 1, 2], ['#c8912a', 0, -8, 0]]) {
     const s = new THREE.Mesh(new THREE.SphereGeometry(3), new THREE.MeshBasicMaterial({ color: c }));
     s.position.set(x, y, z); studio.add(s);
+  }
+  for (const [w, h, x, y, z] of [[0.7, 14, -7, 3, 7], [0.5, 12, 8, 4, 5], [12, 0.6, 0, 9, -3]]) {
+    const s = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.3), new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 5, 5) }));
+    s.position.set(x, y, z); s.lookAt(0, 0, 0); studio.add(s);
   }
   scene.environment = new THREE.PMREMGenerator(renderer).fromScene(studio, 0.04).texture;
   scene.environmentIntensity = 0.55;
@@ -53,7 +59,6 @@ export function createShort(canvas, width, height) {
     add(g, new THREE.SphereGeometry(0.47, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), capMat).scale.y = 0.8;
     add(g, new THREE.CylinderGeometry(0.34, 0.34, 0.06, 24, 1, false, -Math.PI / 2, Math.PI), brimMat, 0, 0.02, 0.36).scale.z = 1.25;
     add(g, new THREE.SphereGeometry(0.08, 12, 8), brimMat, 0, 0.39, 0);
-    add(g, new THREE.TorusGeometry(0.47, 0.03, 8, 32), mat('#1c2a24'), 0, 0.01, 0).rotation.x = Math.PI / 2;
     scene.add(g); return g;
   };
   const cap = makeCap();
@@ -67,6 +72,22 @@ export function createShort(canvas, width, height) {
   const bossHat = helmet('#f6f2e6'), hats = [helmet('#e8503a'), helmet('#e8503a')];
   const phone = new THREE.Group(); box(phone, 0.2, 0.38, 0.08, mat('#1d232b'), 0, 0, 0); scene.add(phone);
   const bucket = new THREE.Group(); add(bucket, new THREE.CylinderGeometry(0.34, 0.26, 0.5, 20), mat('#3b7fc4', { metalness: 0.3 })); scene.add(bucket);
+
+  // ---------- clear coat: a glossy lacquer layer over paint and metal ----------
+  const coated = new Map();
+  const coat = (m) => {
+    if (!m.isMeshStandardMaterial || m.isMeshPhysicalMaterial) return m;
+    if (!coated.has(m)) {
+      const c = new THREE.MeshPhysicalMaterial();
+      THREE.MeshStandardMaterial.prototype.copy.call(c, m);
+      c.defines = { STANDARD: '', PHYSICAL: '' };
+      Object.assign(c, { clearcoat: 1, clearcoatRoughness: 0.07, envMapIntensity: 1.1 });
+      coated.set(m, c);
+    }
+    return coated.get(m);
+  };
+  scene.traverse((o) => { if (o.isMesh && o.material.metalness > 0.1) o.material = coat(o.material); });
+  for (const g of [cap, bossHat, ...hats, bucket, phone]) g.traverse((o) => { if (o.isMesh) o.material = coat(o.material); });
 
   // ---------- characters ----------
   let built = [];
@@ -153,12 +174,7 @@ export function createShort(canvas, width, height) {
   }
 
   // ---------- captions ----------
-  const overlay = new THREE.Scene();
-  const flat = new THREE.OrthographicCamera(-4.5, 4.5, 8, -8, 0, 10); flat.position.z = 5;
   const cv = document.createElement('canvas'); cv.width = 900; cv.height = 260;
-  const capTex = new THREE.CanvasTexture(cv); capTex.colorSpace = THREE.SRGBColorSpace;
-  const capPlane = new THREE.Mesh(new THREE.PlaneGeometry(9, 2.6), new THREE.MeshBasicMaterial({ map: capTex, transparent: true, toneMapped: false }));
-  capPlane.position.y = -4.3; overlay.add(capPlane);
   // words are spread over each line by their length, so single-word timing is estimated
   const words = LINES.map(([a, b, text]) => {
     const list = text.split(' '), total = list.reduce((n, w) => n + w.length + 1, 0);
@@ -190,22 +206,37 @@ export function createShort(canvas, width, height) {
       x += ws[n] + space;
     });
     g.setTransform(1, 0, 0, 1, 0, 0);
-    capTex.needsUpdate = true;
   }
 
-  const va = new THREE.Vector3(), vb = new THREE.Vector3();
-  function render(t) {
-    t = Math.min(DURATION - 0.001, Math.max(0, t));
+  // smooth path through the keys: keeps moving through each one and never overshoots
+  const slope = (keys, i, get) => {
+    const d = (a, b) => (get(keys[b]) - get(keys[a])) / (keys[b][0] - keys[a][0]);
+    if (i === 0) return d(0, 1) * 0.6;
+    if (i === keys.length - 1) return d(i - 1, i) * 0.6;
+    const a = d(i - 1, i), b = d(i, i + 1);
+    return a * b <= 0 ? 0 : (2 * a * b) / (a + b);
+  };
+  const along = (keys, t, which) => {
     let i = 0;
-    while (i < SHOTS.length - 2 && t >= SHOTS[i + 1][0]) i++;
-    const a = SHOTS[i], b = SHOTS[i + 1];
-    const k = b[3] ? clamp((t - a[0]) / (b[0] - a[0])) * 0.06 : ramp(t, a[0], b[0]); // hold before a cut
-    camera.position.copy(va.fromArray(a[1]).lerp(vb.fromArray(b[3] ? a[1] : b[1]), b[3] ? 0 : k));
-    const look = va.fromArray(a[2]).lerp(vb.fromArray(b[3] ? a[2] : b[2]), b[3] ? 0 : k).clone();
-    if (b[3]) camera.position.lerp(look, k); // slow push while the shot holds
-    camera.position.x += Math.sin(t * 1.3) * 0.04;
-    if (t > 16.3 && t < 19.5) camera.position.y += Math.sin(t * 41) * 0.03; // the floor shudders
+    while (i < keys.length - 2 && t >= keys[i + 1][0]) i++;
+    const h = keys[i + 1][0] - keys[i][0], u = clamp((t - keys[i][0]) / h), u2 = u * u, u3 = u2 * u;
+    return [0, 1, 2].map((c) => {
+      const get = (k) => k[which][c];
+      return (2 * u3 - 3 * u2 + 1) * get(keys[i]) + (u3 - 2 * u2 + u) * h * slope(keys, i, get)
+        + (3 * u2 - 2 * u3) * get(keys[i + 1]) + (u3 - u2) * h * slope(keys, i + 1, get);
+    });
+  };
+
+  const va = new THREE.Vector3(), vb = new THREE.Vector3();
+  function draw3d(t, segment) {
+    const { keys } = SEGMENTS[segment];
+    camera.position.fromArray(along(keys, t, 1));
+    const look = new THREE.Vector3().fromArray(along(keys, t, 2));
+    camera.position.x += Math.sin(t * 1.3) * 0.05 + Math.sin(t * 2.9) * 0.015; // handheld drift
+    camera.position.y += Math.sin(t * 1.9) * 0.03;
+    if (t > 16.3 && t < 19.5 && look.x > -100) camera.position.y += Math.sin(t * 41) * 0.035; // the floor shudders
     camera.lookAt(look);
+    camera.rotateZ(Math.sin(t * 0.8) * 0.012);
     camera.updateMatrixWorld();
 
     const x = Math.round(look.x / 200) * 200;
@@ -236,14 +267,14 @@ export function createShort(canvas, width, height) {
 
       const me = person(WORKER, { ...o, face: blink(t, o.face) });
       // the lucky cap: worn, falls in, grabbed, lost in the struggle, and sinking again
-      if (t < 7.2 || (t >= 15.3 && t < 24.6)) wear(cap, me, 0.41);
+      if (t < 7.2 || (t >= 15.3 && t < 24.6)) { wear(cap, me, 0.27); cap.scale.multiplyScalar(1.14); cap.rotation.x = 0.16; }
       else {
         cap.visible = true; cap.scale.setScalar(1); cap.rotation.set(0.15, 0.6, 0.1);
         if (t < 15.3) {
           const f = clamp((t - 7.2) / 1.1), rest = [0.55, 0.12, 0.55];
           cap.position.set(mix(4.1, rest[0], f), mix(3.6, rest[1], f) + Math.sin(f * Math.PI) * 1.6, mix(-0.7, rest[2], f));
           cap.rotation.z = (1 - f) * 7;
-          if (t >= 14.75) cap.position.copy(me.jt.handR).lerp(va.copy(me.head).add(vb.set(0, 0.34, 0)), ramp(t, 14.9, 15.3));
+          if (t >= 14.75) cap.position.copy(me.jt.handR).lerp(va.copy(me.head).add(vb.set(0, 0.27, 0)), ramp(t, 14.9, 15.3));
         } else {
           const f = ramp(t, 24.6, 25.3), sink = ramp(t, 46.8, 50.4);
           cap.position.set(mix(o.x, -1.9, f), mix(o.y + 3.2, -dip + 0.1, f), mix(o.z, 1.2, f));
@@ -309,11 +340,37 @@ export function createShort(canvas, width, height) {
       }
     }
 
-    caption(t);
-    renderer.clear();
     renderer.render(scene, camera);
-    renderer.clearDepth();
-    renderer.render(overlay, flat);
+  }
+
+  // copy the 3D view to the screen; blur > 0 adds a zoom smear
+  function paint(alpha, zoom, blur) {
+    for (let i = 0; i < (blur > 0.02 ? 5 : 1); i++) {
+      const z = zoom * (1 + blur * i * 0.03);
+      out.globalAlpha = alpha / (i + 1);
+      out.drawImage(canvas, (width - width * z) / 2, (height - height * z) / 2, width * z, height * z);
+    }
+    out.globalAlpha = 1;
+  }
+
+  function render(t) {
+    t = Math.min(DURATION - 0.001, Math.max(0, t));
+    let n = SEGMENTS.length - 1;
+    while (t < SEGMENTS[n].from) n--;
+    // the nearest place change, if t is inside its dissolve
+    const next = SEGMENTS.findIndex((sg, i) => i > 0 && Math.abs(t - sg.from) < TRANSITION / 2);
+    if (next < 0) {
+      draw3d(t, n);
+      paint(1, 1, 0);
+    } else {
+      const k = clamp((t - SEGMENTS[next].from) / TRANSITION + 0.5), mid = Math.sin(k * Math.PI);
+      draw3d(t, next - 1);
+      paint(1, 1 + 0.35 * k * k, mid);
+      draw3d(t, next);
+      paint(ease(k), 1 + 0.3 * (1 - k) * (1 - k), mid);
+    }
+    caption(t);
+    out.drawImage(cv, 0, height * 0.769 - (width * 260) / 900 / 2, width, (width * 260) / 900);
   }
   return { render, duration: DURATION };
 }
