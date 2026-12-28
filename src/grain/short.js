@@ -267,12 +267,14 @@ export function createShort(screen, width, height) {
 
       const me = person(WORKER, { ...o, face: blink(t, o.face) });
       // the lucky cap: worn, falls in, grabbed, lost in the struggle, and sinking again
-      if (t < 7.2 || (t >= 15.3 && t < 24.6)) { wear(cap, me, 0.27); cap.scale.multiplyScalar(1.14); cap.rotation.x = 0.16; }
+      if (t < 7.2 || (t >= 15.3 && t < 24.6)) { // seen from above, the cap rides higher and tips back so it never covers her eyes
+        const above = Math.max(0, Math.atan2(camera.position.y - me.head.y, Math.hypot(camera.position.x - me.head.x, camera.position.z - me.head.z)));
+        wear(cap, me, 0.27 + above * 0.55); cap.scale.multiplyScalar(1.14); cap.rotation.x = 0.16 - above * 1.1; }
       else {
         cap.visible = true; cap.scale.setScalar(1); cap.rotation.set(0.15, 0.6, 0.1);
         if (t < 15.3) {
           const f = clamp((t - 7.2) / 1.1), rest = [0.55, 0.12, 0.55];
-          cap.position.set(mix(4.1, rest[0], f), mix(3.6, rest[1], f) + Math.sin(f * Math.PI) * 1.6, mix(-0.7, rest[2], f));
+          cap.position.set(mix(4.1, rest[0], f), mix(4.4, rest[1], f) + Math.sin(f * Math.PI) * 1.6, mix(-0.7, rest[2], f));
           cap.rotation.z = (1 - f) * 7;
           if (t >= 14.75) cap.position.copy(me.jt.handR).lerp(va.copy(me.head).add(vb.set(0, 0.27, 0)), ramp(t, 14.9, 15.3));
         } else {
