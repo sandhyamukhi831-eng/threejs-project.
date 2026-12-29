@@ -1,0 +1,7 @@
+html, body { margin: 0; height: 100%; background: #07080d; overflow: hidden; }
+body { display: grid; place-items: center; }
+#film { display: block; width: min(100vw, 56.25vh); height: min(100vh, 177.78vw); }
+.hint {
+  position: fixed; bottom: 6px; left: 0; right: 0; margin: 0; padding: 0 16px; text-align: center;
+  color: #fff; opacity: 0.55; font: 12px system-ui, sans-serif; pointer-events: none;
+}

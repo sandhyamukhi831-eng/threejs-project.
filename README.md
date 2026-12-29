@@ -1,6 +1,10 @@
-# The Beacon
+# Our Village Has Legs
 
-A cinematic, interactive Three.js scene built with Vite: a glowing crystal over a night sea, circled by a galloping horse.
+A 62 second vertical (9:16) animated short built with Three.js and Vite. A village of blocky
+villagers lives on the back of Moss, a giant tortoise. One unbroken camera move follows her from
+morning to night. Original story and characters. No narration or music yet.
+
+The earlier scene, The Beacon, is still here at `/ocean.html`.
 
 ## Run it
 
@@ -13,29 +17,29 @@ npm run dev
 
 Open the address Vite prints (usually http://localhost:5173).
 
-For a production build:
-
-```bash
-npm run build     # writes dist/
-npm run preview   # serves dist/ locally
-```
-
-## Controls
-
-| Input | Action |
+| Key | Action |
 | --- | --- |
-| Drag | Orbit the camera |
-| Scroll or pinch | Zoom |
-| Click or tap | Send a pulse |
-| C | Toggle camera drift |
-| M | Change colour mood |
+| Space | Pause or play |
+| R | Restart |
+| Left / Right | Skip 5 seconds |
+| V | Record the whole film and download it (keep the tab visible) |
+
+Add `?t=30` to the address to open a paused still at second 30.
 
 ## Layout
 
 ```
-index.html           page and canvas
-vite.config.js       build settings
-src/main.js          renderer, camera, input, animation loop
-src/style.css        full-screen layout and hint text
-src/scene/           sky, ocean, beacon, rocks, embers, horse, colour moods
+index.html            the film
+ocean.html            the earlier Beacon scene
+src/film/main.js      renderer, clock, controls, recording
+src/film/story.js     captions, sky moods, walking speed
+src/film/camera.js    camera keyframes
+src/film/sky.js       sky, sun, clouds, stars
+src/film/landscape.js meadow, road, trees, mountains, sea
+src/film/tortoise.js  Moss and the hatchlings
+src/film/village.js   houses, clock tower, decorations
+src/film/characters.js blocky villagers
+src/film/captions.js  highlighted captions
+src/film/kit.js       shared helpers
+src/main.js, src/scene/  The Beacon
 ```
