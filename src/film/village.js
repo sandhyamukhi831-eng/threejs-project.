@@ -58,8 +58,8 @@ export function createVillage() {
   for (let i = 0; i < 90; i++) {
     const x = (rnd() < 0.5 ? -1 : 1) * (1.6 + rnd() * 0.5);
     const z = (rnd() - 0.5) * 16;
-    mesh(geo.rock, 0x3f8f3a, [0.22, 0.2, 0.22], [x, 0.2, z], root);
-    mesh(geo.rock, [0xff6f91, 0xffd93d, 0xffffff, 0xb98ae0][i % 4], [0.09, 0.09, 0.09], [x, 0.42, z], root);
+    mesh(geo.pebble, 0x3f8f3a, [0.22, 0.2, 0.22], [x, 0.2, z], root);
+    mesh(geo.pebble, [0xff6f91, 0xffd93d, 0xffffff, 0xb98ae0][i % 4], [0.09, 0.09, 0.09], [x, 0.42, z], root);
   }
 
   const flags = [];

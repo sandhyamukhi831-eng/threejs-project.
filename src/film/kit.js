@@ -1,5 +1,6 @@
 // Shared geometry, materials and small helpers.
 import * as THREE from 'three';
+import * as G from './geometry.js';
 
 const materials = new Map();
 export function mat(color, extra) {
@@ -9,17 +10,24 @@ export function mat(color, extra) {
 }
 
 export const geo = {
-  box: new THREE.BoxGeometry(1, 1, 1),
-  ball: new THREE.SphereGeometry(1, 24, 16),
-  rock: new THREE.IcosahedronGeometry(1, 1),
-  cone: new THREE.ConeGeometry(1, 1, 4),
-  round: new THREE.ConeGeometry(1, 1, 12),
-  cyl: new THREE.CylinderGeometry(1, 1, 1, 16),
+  box: 'box', // built per size in mesh(), so the bevel never stretches
+  ball: G.ball(),
+  dot: G.dot(),
+  skin: G.skin(),
+  rock: G.foliage(),
+  pebble: G.pebble(),
+  cone: G.roof(),
+  round: G.cone(),
+  cyl: G.cylinder(),
+  limb: G.limb(),
+  shell: G.shell(),
+  mountain: G.mountain(),
 };
 
 export function mesh(geometry, color, scale, position, parent) {
-  const m = new THREE.Mesh(geometry, typeof color === 'number' ? mat(color) : color);
-  m.scale.set(...scale);
+  const isBox = geometry === geo.box;
+  const m = new THREE.Mesh(isBox ? G.roundedBox(...scale) : geometry, typeof color === 'number' ? mat(color) : color);
+  if (!isBox) m.scale.set(...scale);
   m.position.set(...position);
   m.castShadow = true;
   m.receiveShadow = true;

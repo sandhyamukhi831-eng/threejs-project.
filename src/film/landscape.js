@@ -1,6 +1,6 @@
 // Meadow, road, trees, fences, mountains and the sea that arrives at the end.
 import * as THREE from 'three';
-import { geo, mesh, random } from './kit.js';
+import { geo, mat, mesh, random } from './kit.js';
 import { TOTAL } from './story.js';
 
 const SHORE = 34; // where the sand starts once she has stopped
@@ -53,10 +53,11 @@ export function createLandscape(scene) {
   }
   for (let i = 0; i < 220; i++) {
     const pebble = new THREE.Group();
-    mesh(geo.rock, i % 4 ? 0xa87f52 : 0xd9b98a, [0.2 + rnd() * 0.5, 0.15, 0.2 + rnd() * 0.5], [0, 0.1, 0], pebble);
+    mesh(geo.pebble, i % 4 ? 0xa87f52 : 0xd9b98a, [0.2 + rnd() * 0.5, 0.15, 0.2 + rnd() * 0.5], [0, 0.1, 0], pebble);
     place(pebble, (rnd() - 0.5) * 24, rnd() * LOOP);
   }
 
+  const snowy = mat(0xffffff, { vertexColors: true });
   const mountains = new THREE.Group();
   scene.add(mountains);
   for (let i = 0; i < 26; i++) {
@@ -65,8 +66,7 @@ export function createLandscape(scene) {
     const h = 60 + rnd() * 80;
     const x = Math.cos(a) * 390;
     const z = Math.sin(a) * 390;
-    mesh(geo.round, 0x6f8fa8, [h * 0.9, h, h * 0.9], [x, h / 2 - 2, z], mountains);
-    mesh(geo.round, 0xf4f8ff, [h * 0.28, h * 0.31, h * 0.28], [x, h * 0.845 - 2, z], mountains);
+    mesh(geo.mountain, snowy, [h * 0.45, h, h * 0.45], [x, h / 2 - 2, z], mountains).castShadow = false;
   }
 
   return {

@@ -41,5 +41,6 @@ src/film/village.js   houses, clock tower, decorations
 src/film/characters.js blocky villagers
 src/film/captions.js  highlighted captions
 src/film/kit.js       shared helpers
+src/film/geometry.js  high-poly shapes: shell plates, skin folds, bevels, shingles
 src/main.js, src/scene/  The Beacon
 ```
