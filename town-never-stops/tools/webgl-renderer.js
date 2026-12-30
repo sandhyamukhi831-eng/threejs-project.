@@ -24,6 +24,7 @@ void main(){
  col+=base*em;
  vec3 V=normalize(uEye-vW);col+=pow(1.-max(dot(N,V),0.),3.)*uSky*.25;
  float f=1.-exp(-pow(length(uEye-vW)*uFogD,2.));col=mix(col,uFog,f*(1.-min(em,1.)*.6));
+ if(uEmit<0.)col=base;
  o=vec4(col,a);}`;
 const SVS=`#version 300 es
 layout(location=0)in vec3 p;uniform mat4 uM,uL;void main(){gl_Position=uL*uM*vec4(p,1);}`;
@@ -74,13 +75,13 @@ export class Renderer{
   render(env){
     const gl=this.gl,list=this.list;gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);
     const S=env.sun,F=env.focus;
-    const L=M.mul(M.ortho(env.shadowSize,1,120),M.look([F[0]+S[0]*50,F[1]+S[1]*50,F[2]+S[2]*50],F));
+    const L=M.mul(M.ortho(env.shadowSize,1,230),M.look([F[0]+S[0]*100,F[1]+S[1]*100,F[2]+S[2]*100],F));
     gl.bindFramebuffer(gl.FRAMEBUFFER,this.shf);gl.viewport(0,0,2048,2048);gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(this.sp);
     gl.uniformMatrix4fv(this.sp.u('uL'),false,L);
     for(const d of list){if(d.o.noShadow||d.o.tex||(d.o.alpha??1)<1)continue;gl.uniformMatrix4fv(this.sp.u('uM'),false,d.m);gl.bindVertexArray(d.mesh.vao);gl.drawArrays(gl.TRIANGLES,0,d.mesh.n);}
     gl.bindFramebuffer(gl.FRAMEBUFFER,this.ms);gl.viewport(0,0,this.W,this.H);gl.clearColor(...env.fog,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     const p=this.p;gl.useProgram(p);
-    const VP=M.mul(M.persp(env.fov,this.W/this.H,.2,300),M.look(env.eye,env.target));
+    const VP=M.mul(M.persp(env.fov,this.W/this.H,.3,700),M.look(env.eye,env.target));
     gl.uniformMatrix4fv(p.u('uVP'),false,VP);gl.uniformMatrix4fv(p.u('uL'),false,L);
     for(const[n,v]of[['uSun',S],['uSunC',env.sunColor],['uSky',env.sky],['uGnd',env.ground],['uFog',env.fog],['uEye',env.eye]])gl.uniform3fv(p.u(n),v);
     gl.uniform1f(p.u('uPower'),env.power);gl.uniform1f(p.u('uFogD'),env.fogDensity);

@@ -21,6 +21,7 @@ void main(){
  col+=base*em;
  vec3 V=normalize(uEye-vW);col+=pow(1.-max(dot(N,V),0.),3.)*uSky*.25;
  float f=1.-exp(-pow(length(uEye-vW)*uFogD,2.));col=mix(col,uFog,f*(1.-min(em,1.)*.6));
+ if(uEmit<0.)col=base;
  o=vec4(col,a);}`;
 export const QUAD = `out vec2 u; void main(){u=uv;gl_Position=vec4(position.xy,0,1);}`;
 export const BLUR = `precision highp float;in vec2 u;out vec4 o;uniform sampler2D t;uniform vec2 d;uniform float th;

@@ -1,7 +1,7 @@
 // The whole film is a pure function of time: window.frame(t) draws one instant.
 import { M } from './geometry.js';
 import { Renderer } from './renderer.js';
-import { makeWorld, makeFaces, makeOutfit, avatar, canvasTex, hex } from './world.js';
+import { makeWorld, makeFaces, makeOutfit, makeShirt, avatar, canvasTex, hex } from './world.js';
 
 export async function start(canvas, data, W_=1080, H_=1920){
   const out=canvas.getContext('2d'); canvas.width=W_; canvas.height=H_;
@@ -34,20 +34,27 @@ export async function start(canvas, data, W_=1080, H_=1920){
     kid1:{size:.72,skin:'#b9805c',shirt:'#f0a63a',pants:'#3f6b5a',shoes:'#f4f1ea',hair:'#3a2a22',style:'quiff',book:true,pencil:true},
     kid2:{size:.7,skin:'#f6cba6',shirt:'#5cab6c',pants:'#6b4a78',shoes:'#f4f1ea',hair:'#d9a441',style:'long',book:true,pencil:true},
   };
+  const front={};for(const k of['braces','buttons','stripes','tee','apron','suit','shawl'])front[k]=makeShirt(R,k);
+  Object.assign(P.dad,{shirt:'#e8dcc0',pants:'#4a3b34',front:front.braces,long:true,belt:'#2f2320'});
+  Object.assign(P.woman,{front:front.shawl,long:true,skirt:'#5b4670'});Object.assign(P.young,{front:front.shawl,skirt:'#5b4670'});
+  Object.assign(P.baker,{apron:null,front:front.apron});Object.assign(P.mayor,{sash:null,front:front.suit,long:true});
+  P.kid1.front=front.tee;Object.assign(P.kid2,{front:front.stripes,skirt:'#6b4a78'});
   const shirts=['#e2725b','#4d9a8f','#e9b44c','#6c7fc4','#c76b98','#7aa65a','#d98a4e','#8d6bb8'];
   const skins=['#f3c29b','#d99a72','#a9714f','#f6cfae','#c68963'];
   const crowd=[...Array(14)].map((_,i)=>({who:{size:.86+((i*37)%10)/55,skin:skins[i%5],shirt:shirts[i%8],pants:['#3b4a6b','#59505e','#6b4636'][i%3],shoes:'#2f2b3a',hair:['#3a2620','#8a5a32','#1d1a22','#c9a26a'][(i*3)%4],style:['swept','long','quiff','bun','messy'][i%5]},
     r:9.3+(i%3)*1.35, a:i*2.399, dir:i%2?1:-1}));
 
+  crowd.forEach((c,i)=>{c.who.front=front[['buttons','stripes','tee','braces'][i%4]];c.who.long=i%3===0;if(i%5===1)c.who.skirt=c.who.pants;});
   // distance run so far: faster in the dark, slowing to a stop once the lights return
   const speed=t=>t<T.dark?1:t<T.on+1.2?1.55:Math.max(0,1.55*(1-(t-T.on-1.2)/3.2));
   const dist=[0]; for(let i=1;i<=Math.ceil((END+1)*60);i++)dist[i]=dist[i-1]+speed(i/60)/60;
   const D=t=>{const k=clamp(t*60,0,dist.length-2),i=k|0;return lerp(dist[i],dist[i+1],k-i);};
 
-  const run=(ph,amt=1,o={})=>{const s=Math.sin(ph),c=Math.cos(ph);return{lean:.2*amt,drop:-Math.abs(c)*.14*amt,
-    thigh:[s*.95*amt-.1,-s*.95*amt-.1],knee:[(.2+Math.max(0,c)*1.3)*amt,(.2+Math.max(0,-c)*1.3)*amt],arm:[-s*1.1*amt,s*1.1*amt],...o};};
-  const stand=(t,o={})=>({drop:Math.sin(t*2.4)*.012,arm:[0,0],...o});
-  const blend=(a,b,k)=>{const d={lean:0,drop:0,thigh:[0,0],knee:[0,0],arm:[0,0],spread:.06,headX:0,headY:0,roll:0,pitch:0};
+  const run=(ph,amt=1,o={})=>{const sn=Math.sin(ph),c=Math.cos(ph);return{lean:.26*amt,drop:(.1-Math.abs(c)*.34)*amt,twist:sn*.24*amt,
+    thigh:[(sn*1.15-.2)*amt,(-sn*1.15-.2)*amt],knee:[(.25+Math.max(0,c)*1.6)*amt,(.25+Math.max(0,-c)*1.6)*amt],
+    arm:[-sn*1.25*amt,sn*1.25*amt],elbow:[-(1.1+Math.max(0,sn)*.6)*amt,-(1.1+Math.max(0,-sn)*.6)*amt],spread:.1*amt,headX:-.1*amt+Math.abs(c)*.08*amt,...o};};
+  const stand=(t,o={})=>({drop:Math.sin(t*2.4)*.02,twist:Math.sin(t*1.1)*.05,arm:[Math.sin(t*2.4)*.05,-Math.sin(t*2.4)*.05],headY:Math.sin(t*.9)*.14,...o});
+  const blend=(a,b,k)=>{const d={lean:0,drop:0,twist:0,elbow:[-.12,-.12],thigh:[0,0],knee:[0,0],arm:[0,0],spread:.06,headX:0,headY:0,roll:0,pitch:0};
     a={...d,...a};b={...d,...b};const o={};for(const n in d)o[n]=Array.isArray(d[n])?mix(a[n],b[n],k):lerp(a[n],b[n],k);return o;};
   const sit={drop:.75,thigh:[-1.45,-1.45],knee:[1.45,1.45],arm:[-.35,-.35],spread:.2};
   const kneel={drop:.66,thigh:[-1.5,.12],knee:[1.5,1.55],lean:.28,arm:[-1.15,-1.15],headX:.15};
@@ -55,7 +62,7 @@ export async function start(canvas, data, W_=1080, H_=1920){
 
   // ---- camera: one unbroken move; [eye, target] for every line ----
   const C=[
-    [[0,13,25],[0,1.6,-8], [0,9,19],[0,2.4,-8]],          //0 the town
+    [[190,82,232],[0,-9,4], [10,15,24],[0,0,-6]],   //0 the town on wheels
     [[7.9,3.4,4.6],[8,2.2,-4], [7.4,3,3.2],[8,2.3,-4]],   //1 baker
     [[-3,3,11.5],[-5,1.6,2], [-4.6,2.8,10],[-5.6,1.6,2]], //2 children
     [[-5.6,4,2],[-8,1.7,-6], [-6.6,3.6,.6],[-8.4,1.8,-6]],//3 mayor
@@ -96,7 +103,7 @@ export async function start(canvas, data, W_=1080, H_=1920){
   ];
   function camera(t){
     let i=0;while(i<L.length-1&&t>=L[i+1]-.22)i++;
-    const at=(j,tt)=>{const a=L[j],b=j<L.length-1?L[j+1]:END,k=clamp((tt-a)/(b-a)),c=C[j];return[mix(c[0],c[2],k),mix(c[1],c[3],k)];};
+    const at=(j,tt)=>{const a=L[j],b=j<L.length-1?L[j+1]:END,k0=clamp((tt-a)/(b-a)),k=j===0?k0*k0*(3-2*k0)*.35+k0*k0*k0*.65:k0,c=C[j];const E=mix(c[0],c[2],k);if(j===0)E[1]+=Math.sin(k*Math.PI)*24;return[E,mix(c[1],c[3],k)];};
     let [e,g]=at(i,t);
     if(i>0){const t0=L[i]-.22,span=.75,k=(t-t0)/span;
       if(k<1){const[pe,pg]=at(i-1,t),s=ease(k);
@@ -216,6 +223,7 @@ export async function start(canvas, data, W_=1080, H_=1920){
           px=x-cam[0]-vx*k,pz=z-cam[2]-vz*k,d=Math.hypot(px,pz),need=k<.2?3.6:2.3;
         if(d<need){const side=(px*-vz+pz*vx)>=0?1:-1;x+=-vz/len*side*(need-d);z+=vx/len*side*(need-d);} }
       if(Math.hypot(x-cam[0],z-cam[2])<3)return;
+      if(t<L[4]&&Math.hypot(x+8,z+6)<4.2)return;
       if(z>3.2&&z<7&&Math.abs(x)<4&&t<L[14])return;
       if(t>L[18]&&Math.hypot(x,z+2)<6&&!(t>L[34]))return;
       if(t>L[26]-.3&&t<L[33]&&z<-8&&x>-2&&x<8)return;
@@ -223,6 +231,19 @@ export async function start(canvas, data, W_=1080, H_=1920){
       const pose=still?(i%3?sit:stand(t,{arm:[-.1,-.1]})):run(D(t)*10+i,slowing?.45:1,t>T.dark&&t<T.on&&i%3===0?{arm:[-2.6,-2.6],spread:.5}:{});
       A(c.who,[x,0,z],still?toward([x,0,z],[0,0,-6]):yaw,pose,still?'happy':t>T.on?'smile':t>T.dark?'shock':i%4?'neutral':'tired');
     });
+  }
+
+  const DECK=[1,1,1];
+  function journey(t,eye,day){
+    const k=.16+.84*day, tint=[k*(.9+.1*day),k*(.92+.08*day),Math.min(1,k+.12)];
+    const sk={emit:-1,noShadow:true,tint};
+    R.add(W.sky,M.t(eye[0],0,eye[2]),sk);R.add(W.clouds,M.ry(t*.004),sk);
+    R.add(W.far,M.id(),{noShadow:true});
+    const S=1.8,len=60*S,v=18,off=(t*v)%len;for(let i=-3;i<=3;i++)R.add(W.land,M.chain(M.t(0,7.8,i*len-off),M.s(S,S,S)),{noShadow:true});
+    for(const x of[-41,41])for(const z of[-26,36])R.add(W.wheel,M.chain(M.t(x,-13,z),M.rx(t*v/17)));
+    // dust thrown up behind each wheel
+    for(const x of[-41,41])for(const z of[-26,36])for(let i=0;i<7;i++){const q=(t*1.3+i/7)%1;
+      R.add(u.ball,M.chain(M.t(x+Math.sin(i*5)*1.6,-29+q*4,z-4-q*15),M.s(1.5+q*5,1.5+q*3.5,1.5+q*5)),{tint:hex('#e8cfa6'),alpha:.5*(1-q),noShadow:true});}
   }
 
   function props(t,cam){
@@ -273,16 +294,17 @@ export async function start(canvas, data, W_=1080, H_=1920){
     if(t>T.on)power=Math.min(1,(t-T.on)/.25);
     const sepia=past*(1-.7*after(t,L[24]-.2,.4));
     const dawn=after(t,T.on,2.5);
-    const sky=mix([.19,.22,.4],mix([.33,.29,.48],[.6,.46,.52],dawn),power);
     const env={eye,target:cam.target,fov:.87,
-      sun:((v)=>v.map(a=>a/Math.hypot(...v)))([.45,.72,.55]),
-      sunColor:mix([.3,.38,.68],[.52,.4,.32],power),
-      sky:mix([.25,.31,.55],[.43,.41,.56],power), ground:mix([.11,.11,.2],[.27,.21,.24],power),
-      fog:mix([.055,.07,.16],sky,power), fogDensity:.011, power,
-      focus:[cam.target[0],0,cam.target[2]], shadowSize:Math.min(30,Math.max(11,Math.hypot(...eye.map((v,i)=>v-cam.target[i]))*.9)),
+      sun:((v)=>v.map(a=>a/Math.hypot(...v)))([.5,.7,.45]),
+      sunColor:mix([.3,.38,.68],mix([.72,.66,.52],[.82,.6,.42],dawn),power),
+      sky:mix([.25,.31,.55],[.46,.55,.74],power), ground:mix([.11,.11,.2],[.34,.29,.22],power),
+      fog:mix([.055,.07,.16],[.72,.84,.95],power), fogDensity:.0017, power:power*.35+past*.3,
+      focus:[cam.target[0],0,cam.target[2]], shadowSize:Math.min(80,Math.max(11,Math.hypot(...eye.map((v,i)=>v-cam.target[i]))*.9)),
       lamps:W.lamps, sepia, fade:after(t,0,.25)*(1-after(t,END-.35,.35)),
       flash:t>T.on?Math.exp(-(t-T.on)*4)*.55:0};
     const open=after(t,L[24]-.3,.7)*(1-after(t,L[25]-.35,.45));
+    const night=1-power;
+    journey(t,eye,1-night*.92);
     R.add(W.ground,M.id());
     R.add(W.lid,M.t(-open*13,open*.15,0),open>.98?{alpha:0,noShadow:true}:{alpha:1-open*open});
     if(open>0){R.add(W.under,M.id(),{emit:0,noShadow:true});env.power=Math.max(env.power,open);}

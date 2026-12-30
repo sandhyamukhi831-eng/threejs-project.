@@ -9,7 +9,7 @@ data=open(f'{P}/src/words.json').read()
 font=base64.b64encode(open(f'{P}/public/Anton-Regular.ttf','rb').read()).decode()
 html=f"""<meta charset=utf-8><canvas id=film></canvas><script type=module>{js}
 const f=new FontFace('Anton','url(data:font/ttf;base64,{font})');await f.load();document.fonts.add(f);
-const c=document.getElementById('film');const film=await start(c,{data},1080,1920);
+const c=document.getElementById('film');const film=await start(c,{data},{int(os.environ.get('W',1080))},{int(os.environ.get('W',1080))*16//9});
 window.shot=(t)=>{{film.frame(t);return c.toDataURL('image/jpeg',.92).split(',')[1];}};window.DUR=film.duration;</script>"""
 def page(p):
     b=p.chromium.launch(args=['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])

@@ -80,8 +80,8 @@ export class Renderer {
     const { gl, shared: s } = this;
     for (let i = this.count; i < this.pool.length; i++) this.pool[i].visible = false;
     const [sx, sy, sz] = env.sun, F = env.focus;
-    s.uL.value.fromArray(M.mul(M.ortho(env.shadowSize, 1, 120), M.look([F[0] + sx * 50, F[1] + sy * 50, F[2] + sz * 50], F)));
-    s.uVP.value.fromArray(M.mul(M.persp(env.fov, this.W / this.H, 0.2, 300), M.look(env.eye, env.target)));
+    s.uL.value.fromArray(M.mul(M.ortho(env.shadowSize, 1, 230), M.look([F[0] + sx * 100, F[1] + sy * 100, F[2] + sz * 100], F)));
+    s.uVP.value.fromArray(M.mul(M.persp(env.fov, this.W / this.H, 0.3, 700), M.look(env.eye, env.target)));
     for (const [k, v] of [['uSun', env.sun], ['uSunC', env.sunColor], ['uSky', env.sky], ['uGnd', env.ground], ['uFog', env.fog], ['uEye', env.eye]]) s[k].value.fromArray(v);
     s.uPower.value = env.power; s.uFogD.value = env.fogDensity; s.uNL.value = env.lamps.length;
     env.lamps.forEach((l, i) => s.uLP.value[i].fromArray(l));

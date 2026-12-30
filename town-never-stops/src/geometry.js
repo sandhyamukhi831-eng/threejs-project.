@@ -68,7 +68,7 @@ export function patch(r,h,half,seg=16){
 }
 // One lock of hair: a flattened, tapering tube along a curve a -> b -> c, lying against the head.
 export function lock(a,b,c,width,thick,shade=1){
-  const N=10,S=8,o=[],rings=[];
+  const N=7,S=6,o=[],rings=[];
   const at=t=>[0,1,2].map(k=>(1-t)*(1-t)*a[k]+2*(1-t)*t*b[k]+t*t*c[k]);
   for(let i=0;i<=N;i++){const t=i/N,p=at(t),tan=norm([0,1,2].map(k=>2*(1-t)*(b[k]-a[k])+2*t*(c[k]-b[k])));
     const out=norm([p[0],p[1]-.05,p[2]]),side=norm(cross(tan,out)),up=cross(side,tan);
