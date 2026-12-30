@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The town that never stops</title>
+<style>body{margin:0;background:#111;display:grid;place-items:center;height:100vh;color:#eee;font:14px sans-serif}
+canvas{height:94vh;max-width:100vw}@font-face{font-family:Anton;src:url(/Anton-Regular.ttf)}</style>
+<canvas id="film"></canvas><div>Click to play. Put your voiceover or the finished mix at public/audio.m4a to hear it.</div>
+<script type="module">
+import { start } from './src/main.js';
+import data from './src/words.json';
+await document.fonts.load('100px Anton');
+const c = document.getElementById('film');
+const film = await start(c, data, 540, 960);
+const audio = new Audio('/audio.m4a'); let t0 = null;
+film.frame(0);
+c.onclick = () => { t0 = performance.now(); audio.currentTime = 0; audio.play().catch(() => {}); };
+(function loop(){ if (t0 !== null) film.frame(Math.min(film.duration, (performance.now() - t0) / 1000)); requestAnimationFrame(loop); })();
+</script>
