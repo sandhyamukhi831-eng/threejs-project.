@@ -52,3 +52,33 @@ export function sphere(r,s=14,t=10){
 export function quad(w,h){const P=(x,y)=>[x*w,y*h,0,0,0,1,x+.5,y+.5];
   return[P(-.5,-.5),P(.5,-.5),P(.5,.5),P(-.5,-.5),P(.5,.5),P(-.5,.5)];}
 
+
+// Surface of revolution from [radius, y] pairs, bottom to top (the Roblox head).
+export function lathe(profile, seg=28){
+  const o=[],nrm=i=>{const a=profile[Math.max(0,i-1)],b=profile[Math.min(profile.length-1,i+1)];return norm([b[1]-a[1],-(b[0]-a[0]),0]);};
+  const V=(i,k)=>{const an=k/seg*2*Math.PI,[r,y]=profile[i],n=nrm(i);return[Math.sin(an)*r,y,Math.cos(an)*r,Math.sin(an)*n[0],n[1],Math.cos(an)*n[0],0,0];};
+  for(let i=0;i<profile.length-1;i++)for(let k=0;k<seg;k++){const A=V(i,k),B=V(i,k+1),C=V(i+1,k+1),D=V(i+1,k);o.push(A,B,C,A,C,D);}
+  return o;
+}
+// Curved decal on the front of the head.
+export function patch(r,h,half,seg=16){
+  const o=[],V=(k,y)=>{const a=-half+2*half*k/seg;return[Math.sin(a)*r,y*h,Math.cos(a)*r,Math.sin(a),0,Math.cos(a),k/seg,y+.5];};
+  for(let k=0;k<seg;k++){const A=V(k,-.5),B=V(k+1,-.5),C=V(k+1,.5),D=V(k,.5);o.push(A,B,C,A,C,D);}
+  return o;
+}
+// One lock of hair: a flattened, tapering tube along a curve a -> b -> c, lying against the head.
+export function lock(a,b,c,width,thick,shade=1){
+  const N=10,S=8,o=[],rings=[];
+  const at=t=>[0,1,2].map(k=>(1-t)*(1-t)*a[k]+2*(1-t)*t*b[k]+t*t*c[k]);
+  for(let i=0;i<=N;i++){const t=i/N,p=at(t),tan=norm([0,1,2].map(k=>2*(1-t)*(b[k]-a[k])+2*t*(c[k]-b[k])));
+    const out=norm([p[0],p[1]-.05,p[2]]),side=norm(cross(tan,out)),up=cross(side,tan);
+    const g=Math.max(.04,Math.pow(Math.sin(Math.PI*(.18+.82*t)),.7)),ring=[];
+    for(let j=0;j<=S;j++){const an=j/S*2*Math.PI,cs=Math.cos(an),sn=Math.sin(an);
+      const pos=[0,1,2].map(k=>p[k]+side[k]*cs*width*g/2+up[k]*sn*thick*g/2);
+      const n=norm([0,1,2].map(k=>side[k]*cs/width+up[k]*sn/thick));
+      const s=shade*(1+.55*Math.exp(-Math.pow((t-.42)*5,2))*Math.max(0,sn));
+      ring.push([...pos,...n,0,0,s,s,s,0]);}
+    rings.push(ring);}
+  for(let i=0;i<N;i++)for(let j=0;j<S;j++){const A=rings[i][j],B=rings[i][j+1],C=rings[i+1][j+1],D=rings[i+1][j];o.push(A,B,C,A,C,D);}
+  return o;
+}

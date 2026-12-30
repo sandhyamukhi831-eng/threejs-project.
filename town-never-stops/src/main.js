@@ -6,7 +6,7 @@ import { makeWorld, makeFaces, makeOutfit, avatar, canvasTex, hex } from './worl
 export async function start(canvas, data, W_=1080, H_=1920){
   const out=canvas.getContext('2d'); canvas.width=W_; canvas.height=H_;
   const glc=document.createElement('canvas'); glc.width=W_; glc.height=H_;
-  const R=new Renderer(glc), W=makeWorld(R), F=makeFaces(R), u=W.unit;
+  const R=new Renderer(glc), W=makeWorld(R), F=makeFaces(R), FM=makeFaces(R,true), u=W.unit;
   const L=data.lines.map(l=>l[0]), END=data.lines.at(-1)[1]+.9;
   const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
   const ease=v=>{v=clamp(v);return v*v*(3-2*v);};
@@ -25,18 +25,18 @@ export async function start(canvas, data, W_=1080, H_=1920){
 
   // ---- cast ----
   const P={
-    milo:{size:.82,skin:'#dca172',shirt:'#1c1a22',pants:'#aab3c4',shoes:'#f7f7fa',hair:'#201c27',messy:true,cross:true,...makeOutfit(R)},
-    dad:{size:1.06,skin:'#eab48c',shirt:'#3f78b5',pants:'#35323f',shoes:'#6b4636',hair:'#4a2d22',mustache:true},
-    woman:{size:.92,skin:'#e9b999',shirt:'#8a5fa8',pants:'#5b4670',shoes:'#3a2f38',hair:'#d9d6de',bun:true},
-    young:{size:.95,skin:'#efc0a0',shirt:'#8a5fa8',pants:'#5b4670',shoes:'#3a2f38',hair:'#4a2a20',bun:true},
+    milo:{size:.82,skin:'#dca172',shirt:'#1c1a22',pants:'#aab3c4',shoes:'#f7f7fa',hair:'#2b2733',style:'messy',cross:true,...makeOutfit(R)},
+    dad:{size:1.06,skin:'#eab48c',shirt:'#3f78b5',pants:'#35323f',shoes:'#6b4636',hair:'#4a2d22',mustache:true,style:'swept'},
+    woman:{size:.92,skin:'#e9b999',shirt:'#8a5fa8',pants:'#5b4670',shoes:'#3a2f38',hair:'#d9d6de',style:'bun'},
+    young:{size:.95,skin:'#efc0a0',shirt:'#8a5fa8',pants:'#5b4670',shoes:'#3a2f38',hair:'#4a2a20',style:'long'},
     baker:{size:1,skin:'#d99a72',shirt:'#f2eee6',pants:'#59505e',shoes:'#3a2f38',hair:'#3a2620',chef:true,apron:'#e9c46a',mustache:true},
     mayor:{size:1.02,skin:'#f0bd97',shirt:'#2f2b3a',pants:'#2f2b3a',shoes:'#17151c',hair:'#b9b4bd',tophat:true,sash:'#e6b84a',mustache:true},
-    kid1:{size:.72,skin:'#b9805c',shirt:'#f0a63a',pants:'#3f6b5a',shoes:'#f4f1ea',hair:'#221815',book:true,pencil:true},
-    kid2:{size:.7,skin:'#f6cba6',shirt:'#5cab6c',pants:'#6b4a78',shoes:'#f4f1ea',hair:'#b5652d',bun:true,book:true,pencil:true},
+    kid1:{size:.72,skin:'#b9805c',shirt:'#f0a63a',pants:'#3f6b5a',shoes:'#f4f1ea',hair:'#3a2a22',style:'quiff',book:true,pencil:true},
+    kid2:{size:.7,skin:'#f6cba6',shirt:'#5cab6c',pants:'#6b4a78',shoes:'#f4f1ea',hair:'#d9a441',style:'long',book:true,pencil:true},
   };
   const shirts=['#e2725b','#4d9a8f','#e9b44c','#6c7fc4','#c76b98','#7aa65a','#d98a4e','#8d6bb8'];
   const skins=['#f3c29b','#d99a72','#a9714f','#f6cfae','#c68963'];
-  const crowd=[...Array(14)].map((_,i)=>({who:{size:.86+((i*37)%10)/55,skin:skins[i%5],shirt:shirts[i%8],pants:['#3b4a6b','#59505e','#6b4636'][i%3],shoes:'#2f2b3a',hair:['#3a2620','#8a5a32','#1d1a22','#c9a26a'][(i*3)%4],bun:i%3===1,cap:i%5===2?shirts[(i+3)%8]:null},
+  const crowd=[...Array(14)].map((_,i)=>({who:{size:.86+((i*37)%10)/55,skin:skins[i%5],shirt:shirts[i%8],pants:['#3b4a6b','#59505e','#6b4636'][i%3],shoes:'#2f2b3a',hair:['#3a2620','#8a5a32','#1d1a22','#c9a26a'][(i*3)%4],style:['swept','long','quiff','bun','messy'][i%5]},
     r:9.3+(i%3)*1.35, a:i*2.399, dir:i%2?1:-1}));
 
   // distance run so far: faster in the dark, slowing to a stop once the lights return
@@ -108,7 +108,7 @@ export async function start(canvas, data, W_=1080, H_=1920){
   }
 
   // ---- actors ----
-  const A=(who,pos,yaw,pose,face)=>avatar(R,W,F,who,pos[0],pos[1],pos[2],yaw,pose,face);
+  const A=(who,pos,yaw,pose,face)=>avatar(R,W,who===P.milo?FM:F,who,pos[0],pos[1],pos[2],yaw,pose,face);
   const toward=(a,b)=>Math.atan2(b[0]-a[0],b[2]-a[2]);
   const box=(col,m,o={},mesh=u.box)=>R.add(mesh,m,{tint:hex(col),...o});
   const deco=(tex,x,y,z,s,cam,o={})=>R.add(u.quad,M.chain(M.t(x,y,z),M.ry(Math.atan2(cam[0]-x,cam[2]-z)),M.s(s,s,1)),{tex,noShadow:true,emit:.9,...o});

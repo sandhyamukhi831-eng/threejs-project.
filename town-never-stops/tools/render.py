@@ -4,7 +4,7 @@ import pathlib; P=str(pathlib.Path(__file__).resolve().parent.parent)
 def src(n):
     s=open(f'{P}/{n}').read()
     s=re.sub(r"^import .*?;\n",'',s,flags=re.M); return re.sub(r"^export ",'',s,flags=re.M)
-js="\n".join(map(src,['src/geometry.js','tools/webgl-renderer.js','src/world.js','src/main.js']))
+js="\n".join(map(src,['src/geometry.js','tools/webgl-renderer.js','src/hair.js','src/world.js','src/main.js']))
 data=open(f'{P}/src/words.json').read()
 font=base64.b64encode(open(f'{P}/public/Anton-Regular.ttf','rb').read()).decode()
 html=f"""<meta charset=utf-8><canvas id=film></canvas><script type=module>{js}
