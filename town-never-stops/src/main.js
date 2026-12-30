@@ -1,7 +1,7 @@
 // The whole film is a pure function of time: window.frame(t) draws one instant.
 import { M } from './geometry.js';
 import { Renderer } from './renderer.js';
-import { makeWorld, makeFaces, avatar, canvasTex, hex } from './world.js';
+import { makeWorld, makeFaces, makeOutfit, avatar, canvasTex, hex } from './world.js';
 
 export async function start(canvas, data, W_=1080, H_=1920){
   const out=canvas.getContext('2d'); canvas.width=W_; canvas.height=H_;
@@ -25,8 +25,8 @@ export async function start(canvas, data, W_=1080, H_=1920){
 
   // ---- cast ----
   const P={
-    milo:{size:.74,skin:'#f3c29b',shirt:'#d9473f',pants:'#3b4a6b',shoes:'#f4f1ea',hair:'#5a3526',cap:'#2f7f8f'},
-    dad:{size:1.04,skin:'#eab48c',shirt:'#3f78b5',pants:'#35323f',shoes:'#6b4636',hair:'#4a2d22',mustache:true},
+    milo:{size:.82,skin:'#dca172',shirt:'#1c1a22',pants:'#aab3c4',shoes:'#f7f7fa',hair:'#201c27',messy:true,cross:true,...makeOutfit(R)},
+    dad:{size:1.06,skin:'#eab48c',shirt:'#3f78b5',pants:'#35323f',shoes:'#6b4636',hair:'#4a2d22',mustache:true},
     woman:{size:.92,skin:'#e9b999',shirt:'#8a5fa8',pants:'#5b4670',shoes:'#3a2f38',hair:'#d9d6de',bun:true},
     young:{size:.95,skin:'#efc0a0',shirt:'#8a5fa8',pants:'#5b4670',shoes:'#3a2f38',hair:'#4a2a20',bun:true},
     baker:{size:1,skin:'#d99a72',shirt:'#f2eee6',pants:'#59505e',shoes:'#3a2f38',hair:'#3a2620',chef:true,apron:'#e9c46a',mustache:true},
@@ -70,7 +70,7 @@ export async function start(canvas, data, W_=1080, H_=1920){
     [[3.1,3.4,3],[1.4,.5,-4], [2.4,3,2],[1.4,.5,-4]], //12
     [[0,12,4],[0,0,-4], [-3,11,3.5],[0,0,-4]], //13
     [[1.2,2.8,9],[.6,2.4,1.6], [1,2.8,8.2],[.6,2.4,1.6]], //14 keep moving
-    [[.9,2.3,-2.6],[-.9,1.9,1.2], [.2,2.2,-1.8],[-.9,1.9,1.1]], //15
+    [[1.1,2.6,-3.2],[-.9,2.1,1.2], [.4,2.5,-2.8],[-.9,2.1,1.1]], //15
     [[.6,2.4,-2.8],[-.9,1.6,.6], [.1,2.1,-2],[-.9,1.6,.4]], //16
     [[0,8,22],[0,3,-8], [0,10,23],[0,3,-8]],              //17 lights die
     [[4,4,13],[0,1.8,-2], [3,3.6,11],[0,1.8,-2]],         //18 crowd screams
@@ -161,7 +161,7 @@ export async function start(canvas, data, W_=1080, H_=1920){
       if(t>L[34]){const q=after(t,L[34],.8);mp=mix([1.3,0,-12.2],[2,0,-9],q);my=.2;mpose=stand(t,{arm:[-.1,-.1]});mf='happy';}
       if(t>L[36]-.2){const q=after(t,L[36]+.4,.9);mp=mix([2,0,-9],[2,0,-7.6],q);my=lerp(.2,.45,q);mpose=blend(stand(t),sit,after(t,L[36]+1.5,.6));mpose.headY=.4*after(t,L[36]+1.5,.6);mf=t>L[37]+.8?'happy':'smile';}
     }
-    A(P.milo,mp,my,mpose,mf);
+    A(P.milo,mp,my,mpose,mf==='neutral'||mf==='tired'?'deadpan':mf);
     // curb for the last moment
     box('#8d7a75',M.chain(M.t(3,.2,-7.85),M.s(4,.4,.9)));
     if(t>L[9]+.4&&t<L[10]-.2){deco(heart,-.9,3.6+Math.sin(t*3)*.1,5,.8,cam);}
