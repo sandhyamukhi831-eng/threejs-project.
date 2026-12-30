@@ -17,35 +17,8 @@ def pad(ms,d):
     return s*np.minimum(1,t/1.2)*np.minimum(1,(d-t)/1.2)
 def noise(d,lo,hi):
     b,a=butter(2,[lo/(sr/2),hi/(sr/2)],'band');return lfilter(b,a,rng.standard_normal(int(d*sr)))
-# hurried town tune until the lights die
-chords=[[57,60,64,69],[53,57,60,65],[55,59,62,67],[52,56,59,64]]
-beat=60/138/2
-k=0;t=0
-while t<T_dark-.05:
-    c=chords[(k//16)%4]
-    put(bed,t,pluck(c[[0,2,1,2,3,2,1,2][k%8]]+12),.5)
-    if k%4==0: put(bed,t,pluck(c[0]-12,.5),.8)
-    if k%2==1: put(bed,t,noise(.04,6000,11000)*np.exp(-tt(.04)*120),.5)
-    t+=beat;k+=1
-# dark: low drone and heartbeat
-put(bed,T_dark+.6,pad([45,52],T_back-T_dark-.4),.55)
 for i in np.arange(T_dark+1.6,T_back-.5,1.05):
     for off in (0,.22): put(fx,i+off,np.sin(2*np.pi*55*tt(.25))*np.exp(-tt(.25)*18),.45)
-# long ago: music box
-t=T_back;k=0
-while t<T_bend-.3:
-    put(bed,t,pluck([72,76,79,84,83,79,76,74][k%8],.9),.4);t+=.33;k+=1
-put(bed,T_bend-.2,pad([45,52,57],T_on-T_bend),.5)
-for i,m in enumerate(range(57,74,2)):
-    put(bed,L[29]+i*(T_on-L[29])/9,pluck(m,.8),.45)
-# the light returns, warm piano to the end
-prog=[[48,55,60,64],[43,50,55,59],[45,52,57,60],[41,48,53,57]]
-t=T_on;k=0
-while t<END-.4:
-    c=prog[(k//8)%4]
-    put(bed,t,pluck(c[[0,1,2,3,2,1,2,3][k%8]]+12,1.3),.55)
-    if k%8==0: put(bed,t,pad([x for x in c[1:]],min(3.6,END-t)),.35)
-    t+=.42;k+=1
 # running footsteps, quickening in the dark, fading as people slow
 def step(): return noise(.07,90,900)*np.exp(-tt(.07)*60)
 t=0
@@ -64,11 +37,22 @@ put(fx,T_pull+.15,noise(.3,80,2500)*np.exp(-tt(.3)*20),2)          # clunk
 t=tt(2.2);put(fx,T_on-.45,np.sin(2*np.pi*np.cumsum(80+700*np.minimum(1,t/.5)**2)/sr)*np.minimum(1,t*3)*np.exp(-np.maximum(0,t-.5)*4),.3)
 for i,m in enumerate([72,76,79,84,88]): put(fx,T_on+i*.07,pluck(m,1.8),.5)
 put(fx,L[37]+1.1,pluck(88,1.2),.4);put(fx,L[37]+1.25,pluck(91,1.4),.4)
-# mix: duck the bed under the voice
+# mix: the supplied track, looped with a 3 s crossfade, ducked under the voice and hushed while the town is dark
+_,m=w.read('bgm.wav'); m=m.astype(float)/32768
+X=3*sr
+while len(m)<N:
+    k=np.linspace(0,1,X)[:,None]
+    m=np.concatenate([m[:-X],m[-X:]*np.cos(k*np.pi/2)+m[:X]*np.sin(k*np.pi/2),m[X:]])
+m=m[:N]
 vo=np.zeros(N); vo[:min(N,len(v))]=v[:N]
+rms=lambda x:np.sqrt(np.mean(x[np.abs(x)>.01]**2))
+m*=rms(vo)/rms(m)*10**(-13/20)
 b,a=butter(1,4/(sr/2)); env=np.clip(lfilter(b,a,np.abs(vo))*14,0,1)
-bed*=.13*(1-.5*env); fx*=.16*(1-.3*env)
-mix=vo*.95+bed+fx
-mix*=np.minimum(1,(END-np.arange(N)/sr)/.6)
+t=np.arange(N)/sr
+hush=np.interp(t,[0,T_dark,T_dark+.5,T_on-.3,T_on+.3,END],[1,1,.45,.45,1.35,1.35])
+m*=(hush*(1-.35*env))[:,None]
+fx*=.16*(1-.3*env)
+mix=m+(vo*.95+fx)[:,None]
+mix*=(np.minimum(1,t/.3)*np.minimum(1,(END-t)/1.2))[:,None]
 mix=np.tanh(mix*1.05)
 w.write('mix.wav',sr,(mix*32000).astype(np.int16))
