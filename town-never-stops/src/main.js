@@ -127,7 +127,11 @@ export async function start(canvas, data, W_=1080, H_=1920){
     let [e,g]=at(i,t);
     if(i>0&&i!==2&&i!==3){const t0=L[i]-.22,span=.75,k=(t-t0)/span;
       if(k<1){const[pe,pg]=at(i-1,t),s=ease(k);
-        e=mix(pe,e,s);g=mix(pg,g,s);e[1]+=Math.sin(s*Math.PI)*Math.min(2,Math.hypot(e[0]-pe[0],e[2]-pe[2])*.05);}}
+        if([16,27,28,29,32].includes(i)){ // swing round the subject, so the lens never passes through anyone
+          const o0=pe.map((v,n)=>v-pg[n]),o1=e.map((v,n)=>v-g[n]),a0=Math.atan2(o0[0],o0[2]);let da=Math.atan2(o1[0],o1[2])-a0;
+          da=Math.atan2(Math.sin(da),Math.cos(da));if(i===28)da=-Math.abs(da);
+          const an=a0+da*s,r=lerp(Math.hypot(o0[0],o0[2]),Math.hypot(o1[0],o1[2]),s)+Math.sin(s*Math.PI)*1.5;g=mix(pg,g,s);e=[g[0]+Math.sin(an)*r,lerp(pe[1],e[1],s),g[2]+Math.cos(an)*r];}
+        else{e=mix(pe,e,s);g=mix(pg,g,s);}e[1]+=Math.sin(s*Math.PI)*Math.min(2,Math.hypot(e[0]-pe[0],e[2]-pe[2])*.05);}}
     if(i===35&&t>L[35]+.85){const k=ease((t-L[35]-.85)/.9),c=mayorCam;e=mix(c[0],c[2],k);g=mix(c[1],c[3],k);}
     const q=Math.exp(-Math.max(0,t-T.dark)*3)*(t>T.dark?1:0)+Math.exp(-Math.max(0,t-T.on)*3)*(t>T.on?1:0);
     e=[e[0]+Math.sin(t*61)*.1*q,e[1]+Math.cos(t*47)*.1*q,e[2]];
