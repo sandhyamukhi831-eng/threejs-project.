@@ -1,43 +1,41 @@
-// Sculpted hair styles in head space: head radius .56, top at y = .5, face toward +z.
-import { lathe, lock } from './geometry.js';
+// Chunky glossy block hair, in head space: the head is 1.1 wide, 1 tall, face toward +z.
+import { M, rbox, lock } from './geometry.js';
 
 export function makeHair(R){
-  let seed=11; const r=()=>(seed=(seed*16807)%2147483647)/2147483647;
-  const j=(v=.06)=>(r()-.5)*v;
-  const shade=()=>.82+r()*.34;
-  const cap=(low=.22)=>lathe([[.585,low],[.6,.34],[.56,.49],[.42,.58],[.22,.63],[0,.65]]).map(v=>[...v,.8,.8,.8,0]);
-  const L=(out,a,b,c,w=.24,t=.13)=>out.push(...lock(a,b,c,w,t,shade()));
-  // locks down the back and sides; `end` is how far they reach
-  const back=(o,end,flare,n=13,w=.28)=>{for(let i=0;i<n;i++){const a=Math.PI*(.42+1.16*i/(n-1)),s=Math.sin(a),c=Math.cos(a);
-    L(o,[s*.2,.64,c*.2],[s*.76,.45+j(),c*.76],[s*(.6+flare)+j(),end+j(.12),c*(.6+flare)],w,.15);}};
+  const piece=(o,x,y,z,w,h,d,{rx=0,ry=0,rz=0,shade=1,r=.09}={})=>{
+    const m=M.chain(M.t(x,y,z),M.ry(ry),M.rz(rz),M.rx(rx));
+    for(const t of rbox(w,h,d,r,4)){const p=[0,1,2].map(k=>m[k]*t[0]+m[4+k]*t[1]+m[8+k]*t[2]+m[12+k]),n=[0,1,2].map(k=>m[k]*t[3]+m[4+k]*t[4]+m[8+k]*t[5]);
+      const s=shade*(1+.5*Math.max(0,n[1]*.6+n[2]*.4-.25));o.push([...p,...n,0,0,s,s,s,0]);}};
   const finish=o=>R.mesh(o,[1,1,1]);
+  const base=(o,low)=>{piece(o,0,.5,-.04,1.2,.24,1.14,{shade:.85});piece(o,0,(.5+low)/2,-.52,1.18,.55-low,.2,{shade:.8});
+    for(const s of[-1,1])piece(o,s*.57,.18,-.14,.14,.66,.82,{shade:.82});};
   const H={};
-  { // messy layered hair with a fringe over the brows
-    const o=cap(.24); back(o,-.3,.08);
-    for(let i=0;i<9;i++){const x=-.48+i*.12;L(o,[x*.45,.66,.02],[x*1.05+j(.1),.72+j(.1),.62],[x*1.18+(i%2?.13:-.09),.17+(i%3)*.055,.62],.2,.11);}
-    for(const s of[-1,1]){for(let k=0;k<4;k++)L(o,[s*.18,.66,.15-k*.18],[s*(.72+j(.1)),.6,.22-k*.22],[s*(.66+j(.14)),.05-k*.07,.3-k*.26+j()],.22,.12);}
-    for(let i=0;i<14;i++){const a=i*2.4,d=.1+r()*.28,x=Math.sin(a)*d,z=Math.cos(a)*d-.06;
-      L(o,[x*.5,.6,z*.5],[x*1.7,.86+j(.14),z*1.6],[x*2.5+j(.2),.66+j(.22),z*2.3+j(.2)],.19,.1);}
-    H.messy=finish(o); }
-  { // side parting, swept across
-    const o=cap(.26); back(o,-.12,.02,11);
-    for(let i=0;i<8;i++){const z=.54-i*.14;L(o,[-.3,.6,z*.75],[.12,.86-i*.01,z+.08],[.64,.3-i*.025,z*.9],.24,.14);}
-    for(let i=0;i<5;i++){const z=.4-i*.18;L(o,[-.3,.6,z],[-.62,.66,z],[-.6,.14,z-.08],.22,.11);}
-    H.swept=finish(o); }
-  { // high quiff
-    const o=cap(.24); back(o,-.18,.04,11);
-    for(let i=0;i<7;i++){const x=-.39+i*.13;L(o,[x,.46,.56],[x*.9+.06,1.04-Math.abs(x)*.4,.62],[x*.8+.16,.62,-.3],.24,.17);}
-    for(const s of[-1,1])for(let k=0;k<3;k++)L(o,[s*.3,.62,.3-k*.2],[s*.66,.56,.2-k*.24],[s*.6,.06,-.1-k*.2],.24,.11);
-    H.quiff=finish(o); }
-  { // long, parted in the middle
-    const o=cap(.24); back(o,-.9,.1,15,.3);
-    for(const s of[-1,1]){for(let k=0;k<3;k++)L(o,[s*.04,.64,.3-k*.14],[s*(.58+k*.08),.74,.66-k*.2],[s*(.6+k*.05),.02-k*.22,.42-k*.16],.24,.12);
-      L(o,[s*.2,.64,.1],[s*.82,.4,.2],[s*.66,-.72,.18],.24,.14);}
-    H.long=finish(o); }
-  { // pulled back into a bun
-    const o=cap(.2); back(o,-.08,-.04,11);
-    for(let i=0;i<9;i++){const x=-.48+i*.12;L(o,[x,.42,.52],[x*1.1,.82-Math.abs(x)*.3,.28],[x*.25,.56,-.52],.2,.11);}
-    for(let i=0;i<9;i++){const a=i/9*6.283;L(o,[Math.sin(a)*.05,.86,-.46+Math.cos(a)*.05],[Math.sin(a+.8)*.36,.74,-.46+Math.cos(a+.8)*.36],[Math.sin(a+1.9)*.14,.5,-.46+Math.cos(a+1.9)*.14],.24,.18);}
-    H.bun=finish(o); }
+  { const o=[];base(o,-.34);   // swept up and over
+    for(let i=0;i<5;i++)piece(o,-.44+i*.22,.68+(i%2)*.04,.06,.24,.24,1.02,{rx:-.16,rz:-.1,shade:.95+(i%2)*.15});
+    for(const s of[-1,1])piece(o,s*.56,.06,.3,.14,.5,.18);H.swept=finish(o);}
+  { const o=[];base(o,-.34);   // high front roll
+    for(let k=0;k<3;k++)piece(o,.02*k,.62+k*.14,.4-k*.16,1.14-k*.14,.2,.34,{rx:-.25,shade:.9+k*.12});
+    for(let i=0;i<4;i++)piece(o,-.39+i*.26,.66,-.24,.25,.2,.62,{shade:1-(i%2)*.14});H.quiff=finish(o);}
+  { const o=[];base(o,-.36);   // bun
+    for(let i=0;i<3;i++)piece(o,-.37+i*.37,.62,.12,.38,.22,.9,{rz:(1-i)*.16,shade:.92+i*.08});
+    piece(o,0,.82,-.38,.54,.46,.54,{r:.22,shade:1.05});for(const s of[-1,1])piece(o,s*.57,-.08,.24,.16,.7,.22);H.bun=finish(o);}
+  { const o=[];base(o,-.9);    // long
+    for(const s of[-1,1]){piece(o,s*.3,.64,.12,.62,.24,.96,{rz:-s*.22,shade:1+s*.06});piece(o,s*.6,-.24,.1,.2,1.34,.5,{rz:s*.06});}
+    piece(o,0,-.42,-.52,1.24,1.1,.24,{shade:.86});H.long=finish(o);}
+  { const o=[];                  // Milo: a wispy, layered mop of thin pointed strands
+    let q=7;const rn=()=>(q=(q*16807)%2147483647)/2147483647;
+    const strand=(a,b,c,w=.15,sh=1)=>o.push(...lock(a,b,c,w,w*.42,sh*(.75+rn()*.45)));
+    piece(o,0,.47,-.05,1.14,.22,1.08,{r:.11,shade:.75});piece(o,0,.12,-.5,1.1,.66,.18,{shade:.7});
+    for(let i=0;i<84;i++){const a=i*2.39996,low=i/84,R=.5+low*.26,sn=Math.sin(a),cs=Math.cos(a),front=cs>.45;
+      strand([sn*.1,.66+rn()*.08,cs*.1-.06],[sn*R*.75,.8+(1-low)*.12+rn()*.06,cs*R*.75],
+        [sn*R*1.08+(rn()-.5)*.2,(front?.52:.5-low*.42)+rn()*.14,cs*R*1.02+(rn()-.5)*.16],.17);}
+    for(let i=0;i<19;i++){const x=-.54+i*.06+(rn()-.5)*.05;                  // fringe over the brows
+      strand([x*.45,.7,.14],[x*.85,.64+rn()*.08,.74],[x*1.06+(i<8?-.09:.09)*(.4+rn()),.17+rn()*.17+Math.abs(x)*.04,.6],.115+rn()*.05);}
+    for(const s of[-1,1])for(let k=0;k<9;k++){const z=.4-k*.1;
+      strand([s*.3,.66,z*.6],[s*(.74+rn()*.08),.52,z],[s*(.6+rn()*.14),-.06-rn()*.24+(k<2?.04:0),z+(rn()-.5)*.14],.14);}
+    for(let k=0;k<13;k++){const x=-.54+k*.09;strand([x*.4,.68,-.3],[x,.5,-.78],[x*1.12,-.28-rn()*.14,-.56],.17);}
+    for(const[x,z,dx,y]of[[-.1,.1,-.5,1.0],[.14,-.1,.55,.98],[0,-.2,.12,1.08],[-.2,-.2,-.62,.8],[.24,.14,.66,.78]])
+      strand([x*.4,.66,z],[x+dx*.35,y+.06,z],[x+dx,y-.06,z+.08],.1);
+    H.messy=finish(o);}
   return H;
 }
