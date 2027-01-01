@@ -8,15 +8,40 @@ const FS=`#version 300 es
 precision highp float;precision highp sampler2DShadow;
 in vec3 vN,vW;in vec2 vU;in vec4 vC,vL;out vec4 o;
 uniform vec3 uTint,uSun,uSunC,uSky,uGnd,uFog,uEye;uniform float uEmit,uPower,uUseTex,uFogD,uAlpha,uRough,uMetal;
-uniform sampler2D uTex;uniform sampler2DShadow uSh;uniform vec3 uLP[8];uniform int uNL;
+uniform sampler2D uTex;uniform float uMode,uTime,uCover;uniform vec3 uCloudL,uCloudD;
+// value noise / fBm, for the procedural clouds (after the skill's sky shader) and for rock detail
+float hh(vec2 p){p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.345);return fract(p.x*p.y);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p),k=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1,0)),k.x),mix(hh(i+vec2(0,1)),hh(i+1.),k.x),k.y);}
+float fbm(vec2 p,int n){float a=.5,s=0.;for(int i=0;i<n;i++){s+=a*vn(p);p=mat2(1.62,1.18,-1.18,1.62)*p+7.3;a*=.5;}return s;}
+// heaped cumulus: a warped base shape eroded by billowy detail
+float cloud(vec2 p){vec2 w=vec2(fbm(p*.9+3.1,3),fbm(p*.9+9.7,3))-.5;float base=fbm(p+w*1.1,5);float billow=abs(fbm(p*3.3+w*2.,4)*2.-1.);
+  return smoothstep(1.-uCover,1.-uCover+.17,base+billow*.16-.05);}
+uniform sampler2DShadow uSh;uniform vec3 uLP[8];uniform int uNL;
 void main(){
+
+ if(uMode>.5&&uMode<1.5){ // sky dome with lit, drifting clouds
+   vec3 d=normalize(vW-uEye);float h=max(d.y,0.);vec3 col=vC.rgb*uTint;
+   vec2 p=d.xz/(d.y+.2)*2.3+vec2(uTime*.012,uTime*.004);
+   float c=cloud(p);
+   if(c>.001){vec2 sd=normalize(uSun.xz+1e-4)*.16;float over=cloud(p+sd),over2=cloud(p+sd*2.4);
+     float lit=clamp(1.08-over*.55-over2*.4,0.,1.);float rim=(1.-c)*pow(max(dot(d,uSun),0.),3.);
+     vec3 cc=mix(uCloudD,uCloudL,clamp(lit*.85+fbm(p*6.,3)*.35-.05,0.,1.))+uCloudL*rim*.5;
+     col=mix(col,cc,c*smoothstep(.015,.14,d.y)*.96);}
+   // thin high cirrus
+   float ci=smoothstep(.52,.86,fbm(p*vec2(.35,1.9)+21.,5));col=mix(col,uCloudL,ci*.28*smoothstep(.05,.3,d.y)*(uCover>.2?1.:0.));
+   col=mix(uFog,col,smoothstep(0.,.13,h));o=vec4(col,1);return;}
  vec3 base=vC.rgb*uTint;float a=uAlpha;
  if(uUseTex>.5){vec4 t=texture(uTex,vU);if(t.a<.02)discard;base=t.rgb*uTint;a*=t.a;}
- vec3 N=normalize(vN);float nd=dot(N,uSun);
+ vec3 N=normalize(vN);
+ if(uMode>1.5){ // mountains: broken rock and forest texture
+   float side=smoothstep(.75,.5,N.y);vec2 q=mix(vW.xz*.17,vec2((vW.x-vW.z)*.16,vW.y*.24),side);float e=.35,n0=fbm(q,5);N=normalize(N+vec3(n0-fbm(q+vec2(e,0),5),0.,n0-fbm(q+vec2(0,e),5))*2.6);
+   base*=.72+.55*fbm(q*3.1,4);}
+ float nd=dot(N,uSun);
  vec3 s=vL.xyz/vL.w*.5+.5;float sh=1.;
  if(s.x>0.&&s.x<1.&&s.y>0.&&s.y<1.&&s.z<1.){sh=0.;for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)sh+=texture(uSh,vec3(s.xy+vec2(i,j)*1.6/2048.,s.z-.0025));sh/=9.;}
- vec3 V=normalize(uEye-vW);float nv=max(dot(N,V),1e-3);
+ vec3 V=normalize(uEye-vW);if(uMode>1.5)sh=1.;float nv=max(dot(N,V),1e-3);
  float cel=smoothstep(-.03,.07,nd)*.72+smoothstep(.5,.6,nd)*.28;
+ if(uMode>1.5)cel=max(nd,0.);
  // metallic / roughness surface: GGX highlight, Schlick fresnel, sky-and-ground reflection
  float al=max(uRough*uRough,.03),a2=al*al;vec3 f0=mix(vec3(.04),base,uMetal);
  vec3 H=normalize(uSun+V);float nh=max(dot(N,H),0.),vh=max(dot(V,H),0.),nl=max(nd,0.);
@@ -38,6 +63,8 @@ void main(){
  col+=base*em;
  col+=pow(1.-nv,3.)*(uSky*.3+uSunC*.12*sh);
  float f=1.-exp(-pow(length(uEye-vW)*uFogD,2.));col=mix(col,uFog,f*(1.-min(em,1.)*.6));
+ if(uMode>1.5){col=base*(uSky*.75+uGnd*.35+uSunC*cel*1.15);float dl=length(uEye-vW);
+   col=mix(col,uFog,clamp(smoothstep(90.,520.,dl)*.74+exp(-max(vW.y,0.)*.09)*smoothstep(100.,230.,dl)*.22,0.,.9));}
  if(uEmit<0.)col=base;
  o=vec4(col,a);}`;
 const SVS=`#version 300 es
@@ -122,11 +149,11 @@ export class Renderer{
     const VP=M.mul(M.persp(env.fov,this.W/this.H,.3,700),M.look(env.eye,env.target));
     gl.uniformMatrix4fv(p.u('uVP'),false,VP);gl.uniformMatrix4fv(p.u('uL'),false,L);
     for(const[n,v]of[['uSun',S],['uSunC',env.sunColor],['uSky',env.sky],['uGnd',env.ground],['uFog',env.fog],['uEye',env.eye]])gl.uniform3fv(p.u(n),v);
-    gl.uniform1f(p.u('uPower'),env.power);gl.uniform1f(p.u('uFogD'),env.fogDensity);
+    gl.uniform1f(p.u('uPower'),env.power);gl.uniform1f(p.u('uTime'),env.time??0);gl.uniform1f(p.u('uCover'),env.cover??.5);gl.uniform3fv(p.u('uCloudL'),env.cloudL??[1,1,1]);gl.uniform3fv(p.u('uCloudD'),env.cloudD??[.6,.68,.84]);gl.uniform1f(p.u('uFogD'),env.fogDensity);
     gl.uniform1i(p.u('uNL'),env.lamps.length);gl.uniform3fv(p.u('uLP[0]'),env.lamps.flat());
     gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,this.sh);gl.uniform1i(p.u('uSh'),1);gl.activeTexture(gl.TEXTURE0);gl.uniform1i(p.u('uTex'),0);
     const draw=d=>{const o=d.o;gl.uniformMatrix4fv(p.u('uM'),false,d.m);gl.uniform3fv(p.u('uTint'),o.tint||[1,1,1]);gl.uniform1f(p.u('uEmit'),o.emit||0);gl.uniform1f(p.u('uAlpha'),o.alpha??1);
-      gl.uniform1f(p.u('uRough'),o.rough??.82);gl.uniform1f(p.u('uMetal'),o.metal??0);gl.uniform1f(p.u('uUseTex'),o.tex?1:0);if(o.tex)gl.bindTexture(gl.TEXTURE_2D,o.tex);gl.bindVertexArray(d.mesh.vao);gl.drawArrays(gl.TRIANGLES,0,d.mesh.n);};
+      gl.uniform1f(p.u('uMode'),o.mode??0);gl.uniform1f(p.u('uRough'),o.rough??.82);gl.uniform1f(p.u('uMetal'),o.metal??0);gl.uniform1f(p.u('uUseTex'),o.tex?1:0);if(o.tex)gl.bindTexture(gl.TEXTURE_2D,o.tex);gl.bindVertexArray(d.mesh.vao);gl.drawArrays(gl.TRIANGLES,0,d.mesh.n);};
     const blend=d=>d.o.tex||(d.o.alpha??1)<1;
     list.filter(d=>!blend(d)).forEach(draw);
     gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);gl.depthMask(false);list.filter(blend).forEach(draw);gl.depthMask(true);gl.disable(gl.BLEND);

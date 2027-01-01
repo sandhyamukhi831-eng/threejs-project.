@@ -135,15 +135,35 @@ export function makeWorld(R){
   g.box(-8.6,.45,-6,4.4,.5,1.8,'#3f3c4a',{r:.15});
   for(const s of[-1,1]){g.box(-10.6,1.2,-6+s*.85,.14,1.6,.14,'#c7c5cf');g.box(-9.8,2,-6+s*.85,1.6,.12,.12,'#c7c5cf');}
   W.ground=g.mesh(); W.lid=lid.mesh();
-  // ---- distant hills, clouds, sky, moon and stars ----
-  { const q=batch();
-    for(let i=0;i<34;i++){const a=i/34*6.2832,d=210+rand()*40;q.ball(Math.sin(a)*d,-42,Math.cos(a)*d,48+rand()*22,i%2?'#4f8a57':'#63a062',{s:14,t:9});}
-    for(const[x,z,a,b]of[[-245,0,310,800],[245,0,310,800],[0,-247,180,306],[0,247,180,306]])q.box(x,-1,z,a,.6,b,'#5a9450');
-    W.far=q.mesh();
-    const c=batch();
-    for(let i=0;i<16;i++){const a=rand()*6.2832,d=190+rand()*70,y=50+rand()*100,x=Math.sin(a)*d,z=Math.cos(a)*d;
-      for(let k=0;k<7;k++)c.ball(x+(k-3)*7+rand()*4,y+rand()*6-Math.abs(k-3)*1.6,z+rand()*8,9+rand()*6-Math.abs(k-3),k%3?'#ffffff':'#eef3fb',{s:9,t:6});}
-    W.clouds=c.mesh();
+  // ---- mountain ranges, pine forest, sky, moon and stars ----
+  { const hash=(x,y)=>{const v=Math.sin(x*127.1+y*311.7)*43758.5453;return v-Math.floor(v);};
+    const noise=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),f=x-i,g=y-j,u=f*f*(3-2*f),v=g*g*(3-2*g);
+      return (hash(i,j)*(1-u)+hash(i+1,j)*u)*(1-v)+(hash(i,j+1)*(1-u)+hash(i+1,j+1)*u)*v;};
+    const sm=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
+    // ridged multifractal: sharp crests with gullies running off them
+    const ridged=(x,y)=>{let s=0,amp=.55,f=1,prev=1;for(let o=0;o<6;o++){let n=1-Math.abs(noise(x*f+o*19.1,y*f+o*7.7)*2-1);n*=n;s+=n*amp*prev;prev=Math.min(1,n*1.6);f*=2.07;amp*=.5;}return s;};
+    const height=(x,z)=>{const r=Math.hypot(x,z);
+      const foot=sm(112,190,r)*(5+14*noise(x*.022,z*.022));
+      const range=sm(185,335,r)*(1-.45*sm(390,440,r));
+      return -.9+foot+range*(ridged(x*.0105+3.7,z*.0105+1.3)*92*(.5+.9*noise(x*.006+11,z*.006+5)));};
+    const mixc=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k);
+    const NA=420,NR=90,grid=[];
+    for(let j=0;j<=NR;j++){const r=85+Math.pow(j/NR,1.15)*360;grid.push([]);
+      for(let i=0;i<=NA;i++){const a=(i%NA)/NA*6.28318,x=Math.sin(a)*r,z=Math.cos(a)*r,y=height(x,z),e=2.2;
+        let n=[height(x-e,z)-height(x+e,z),2*e,height(x,z-e)-height(x,z+e)];const l=Math.hypot(...n);n=n.map(v=>v/l);
+        const patch=noise(x*.07,z*.07),fine=noise(x*.19,z*.19);
+        let c=mixc(hex('#3f6a37'),hex('#6a9148'),patch);                               // meadow and forest
+        c=mixc(c,mixc(hex('#6d655c'),hex('#948574'),fine),Math.max(sm(24,44,y+patch*14),sm(.76,.55,n[1])*sm(10,22,y))); // bare rock
+        c=mixc(c,hex('#eef3fb'),sm(38,50,y+fine*14-patch*6)*sm(.3,.58,n[1]));          // snow on the ledges
+        grid[j].push([x,y,z,...n,0,0,...c,0]);}}
+    const v=[];for(let j=0;j<NR;j++)for(let i=0;i<NA;i++){const A=grid[j][i],B=grid[j][i+1],C=grid[j+1][i+1],D=grid[j+1][i];v.push(A,B,C,A,C,D);}
+    // pines along the foothills, which give the slopes their scale
+    const cone=cyl(0,1,1,7);
+    for(let k=0;k<2600;k++){const a=rand()*6.28318,r=108+Math.pow(rand(),1.3)*118,x=Math.sin(a)*r,z=Math.cos(a)*r,y=height(x,z);
+      if(noise(x*.05+9,z*.05)<.42||y>30)continue;const s=1.1+rand()*1.3,col=mixc(hex('#23452c'),hex('#3f6b39'),rand());
+      for(let tier=0;tier<3;tier++){const wd=s*(1.15-tier*.28),ht=s*1.7,ty=y+s*(.7+tier*.85);
+        for(const t of cone){const nx=t[3]/wd,ny=t[4]/ht,nz=t[5]/wd,l=Math.hypot(nx,ny,nz)||1;v.push([x+t[0]*wd,ty+t[1]*ht,z+t[2]*wd,nx/l,ny/l,nz/l,0,0,...col,0]);}}}
+    W.far=R.mesh(v,[1,1,1]);
     const n=batch();for(let i=0;i<260;i++){const a=rand()*6.2832,h=.12+rand()*.85,r=Math.sqrt(1-h*h);n.box(Math.sin(a)*r*330,h*330,Math.cos(a)*r*330,1,1,1,'#ffffff');}
     n.ball(-120,150,-260,13,'#fdf3cf',{s:18,t:12});W.stars=n.mesh();
     const top=[.16,.42,.82],low=[.72,.86,.97];

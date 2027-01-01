@@ -286,11 +286,9 @@ export async function start(canvas, data, W_=1080, H_=1920){
 
   function journey(t,eye,night){
     const tint=mix([1,1,1],[.13,.14,.34],night);
-    const sk={emit:-1,noShadow:true,tint};
-    R.add(W.sky,M.t(eye[0],0,eye[2]),sk);
-    if(night<.5)R.add(W.clouds,M.ry(t*.004),sk);
-    else R.add(W.stars,M.t(eye[0],0,eye[2]),{emit:-1,noShadow:true});
-    R.add(W.far,M.id(),{noShadow:true});
+    R.add(W.sky,M.t(eye[0],0,eye[2]),{emit:-1,noShadow:true,tint,mode:1});
+    if(night>=.5)R.add(W.stars,M.t(eye[0],0,eye[2]),{emit:-1,noShadow:true});
+    R.add(W.far,M.id(),{noShadow:true,mode:2,rough:1});
   }
 
   function props(t,cam){
@@ -351,6 +349,7 @@ export async function start(canvas, data, W_=1080, H_=1920){
       sky:mix(mix(mix([.23,.3,.56],[.34,.42,.7],moon),[.36,.37,.56],lit),[.5,.58,.74],day), ground:mix(mix([.07,.08,.16],[.2,.17,.2],lit),[.34,.29,.22],day),
       fog:mix(mix([.03,.04,.11],[.09,.11,.25],lit),[.72,.84,.95],day), fogDensity:.0017, power:lit*lerp(1,.35,day),
       focus:[cam.target[0],0,cam.target[2]], shadowSize:Math.min(80,Math.max(11,Math.hypot(...eye.map((v,i)=>v-cam.target[i]))*.9)),
+      time:t, cover:lerp(.6,.47,night), cloudL:mix([1,.98,.95],[.27,.31,.52],night), cloudD:mix([.52,.63,.84],[.07,.09,.21],night),
       lamps:W.lamps, sepia, shaft:lerp(lit?.0035:.0022,.0021,day), glow:lit*lerp(.085,.012,day), fade:after(t,0,.25)*(1-after(t,END-.35,.35)),
       flash:t>T.on?Math.exp(-(t-T.on)*4)*.55:0};
     const open=after(t,L[24]-.3,.7)*(1-after(t,L[25]-.35,.45));
