@@ -55,12 +55,37 @@ export async function start(canvas, data, W_=1080, H_=1920){
   Object.assign(P.woman,{front:front.shawl,long:true,skirt:'#5b4670'});Object.assign(P.young,{front:front.shawl,skirt:'#5b4670'});
   Object.assign(P.baker,{apron:null,front:front.apron});Object.assign(P.mayor,{sash:null,front:front.suit,long:true});
   P.kid1.front=front.tee;Object.assign(P.kid2,{front:front.stripes,skirt:'#6b4a78'});
-  const shirts=['#e2725b','#4d9a8f','#e9b44c','#6c7fc4','#c76b98','#7aa65a','#d98a4e','#8d6bb8'];
-  const skins=['#f3c29b','#d99a72','#a9714f','#f6cfae','#c68963'];
+  Object.assign(P.baker,{wide:1.16,deep:1.18});Object.assign(P.kid1,{shorts:true,backpack:'#c9413f'});Object.assign(P.kid2,{style:'pigtails',bow:'#e4577a'});
   const lanes=[-4.4,2.4,-2.2,4.6,-9.3,9.3,-3.2,3.4];
-  const crowd=[...Array(20)].map((_,i)=>({who:{size:.86+((i*37)%10)/55,skin:skins[i%5],shirt:shirts[i%8],pants:['#3b4a6b','#59505e','#6b4636'][i%3],shoes:'#2f2b3a',hair:['#3a2620','#8a5a32','#1d1a22','#c9a26a'][(i*3)%4],style:['swept','long','quiff','bun','messy'][i%5]},
+  // twenty townspeople, no two alike: build, skin, hair, clothes, accessory and face
+  for(const k of['hoodie','plaid','dots','jersey','overalls','cardigan','floral','zigzag'])front[k]=makeShirt(R,k);
+  const faces={lash:makeFaces(R,false,{lashes:true,iris:'#4d6fa8'}),green:makeFaces(R,false,{iris:'#4f7d4a',lashes:true}),freck:makeFaces(R,false,{freckles:true,iris:'#7a4a2a'}),dark:makeFaces(R,false,{iris:'#33231d'}),blue:makeFaces(R,false,{iris:'#3f79a0'})};
+  //   size,wide, skin,      shirt,    design,    pants,    shoes,    hair,     style,     face,   extras
+  const folk=[
+    [1.0, 1.0, '#f3c29b','#e2725b','plaid',   '#3b4a6b','#5a3a2c','#8a4a24','spiky',   'freck',{beard:'#8a4a24'}],
+    [.9,  .92, '#8a5636','#f2b63c','floral',  '#3f7d6b','#f4f1ea','#1d1a22','afro',    'lash', {skirt:'#3f7d6b',band:'#e4577a'}],
+    [1.08,1.18,'#d99a72','#4d9a8f','buttons', '#59505e','#2f2b3a','#3a2620','bald',    'dark', {glasses:'#2a2430',mustache:true,deep:1.2,tie:'#b4322f'}],
+    [.86, .9,  '#f6cfae','#6c7fc4','hoodie',  '#2f3a55','#e4577a','#d9a441','ponytail','blue', {long:true,phones:'#f4f1ea'}],
+    [1.02,1.0, '#a9714f','#c9413f','jersey',  '#2c2c38','#f4f1ea','#1d1a22','buzz',    'dark', {shorts:true,band:'#fdf6ea'}],
+    [.93, 1.08,'#f0bd97','#c76b98','cardigan','#6b4a78','#3a2f38','#c9c6cf','bob',     'lash', {skirt:'#6b4a78',long:true,pearls:true,glasses:'#a8563a',deep:1.1}],
+    [1.12,.9,  '#c68963','#7aa65a','stripes', '#6b4636','#3a2f38','#5a3424','curly',   'dark', {long:true,scarf:'#d9a441'}],
+    [.88, 1.0, '#f6cba6','#3f9fd0','overalls','#3f5f8f','#c9413f','#c9502e','pigtails','freck',{bow:'#c9413f'}],
+    [1.04,1.1, '#7c4a2f','#e9e4d8','zigzag',  '#3b4a6b','#6b4636','#1d1a22','mohawk',  'dark', {beard:'#1d1a22',shades:true}],
+    [.96, .94, '#f3c29b','#8d6bb8','dots',    '#4a3b52','#2f2b3a','#1d1a22','long',    'green',{skirt:'#4a3b52',long:true,beanie:'#3f8f86'}],
+    [1.0, 1.14,'#e9b08a','#d98a4e','hoodie',  '#4b5563','#2f2b3a','#6b4636','messy',   'blue', {long:true,cap:'#2f6db0',deep:1.12,backpack:'#3a4a36'}],
+    [.9,  .9,  '#b9805c','#2f9e8f','tee',     '#e9e4d8','#3f78b5','#2b1d18','bun',     'lash', {shorts:true,satchel:'#a8754a'}],
+    [1.06,1.0, '#f6cfae','#55607a','cardigan','#3a3a46','#17151c','#d9d6de','swept',   'blue', {long:true,flatcap:'#6b5a4a',beard:'#d9d6de'}],
+    [.94, 1.04,'#d99a72','#f4d35e','dots',    '#c9413f','#f4f1ea','#3a2620','curly',   'green',{skirt:'#c9413f',sunhat:'#e9d8a6'}],
+    [.84, .88, '#f3c29b','#b4485a','plaid',   '#2f3a55','#2f2b3a','#e8c45a','quiff',   'freck',{bowtie:'#2f2b3a',glasses:'#2a2430',long:true}],
+    [1.1, 1.05,'#8a5636','#3f78b5','buttons', '#c9b48a','#6b4636','#1d1a22','buzz',    'dark', {long:true,tie:'#e6b84a',satchel:'#4a2f24'}],
+    [.98, .96, '#f0bd97','#5cab6c','tee',     '#2c2c38','#f2b63c','#e4577a','bob',     'green',{shorts:true,phones:'#2f2b3a'}],
+    [1.0, 1.2, '#c68963','#a65fb0','floral',  '#59505e','#3a2f38','#2b1d18','bun',     'lash', {skirt:'#59505e',deep:1.22,scarf:'#f4f1ea'}],
+    [.92, .92, '#a9714f','#f08a3a','zigzag',  '#3f6b5a','#f4f1ea','#3a2a22','afro',    'freck',{backpack:'#3f78b5',shorts:true}],
+    [1.03,.98, '#f6cba6','#34343f','stripes', '#7b8499','#c9413f','#6b8fd0','spiky',   'blue', {shades:true,long:true,scarf:'#c9413f'}],
+  ];
+  const crowd=folk.map(([size,wide,skin,shirt,design,pants,shoes,hair,style,face,extra],i)=>({
+    who:{size,wide,skin,shirt,front:front[design],pants,shoes,hair,style,faces:faces[face],...extra},
     x:lanes[i%8]+((i*13)%5-2)*.14, z:(i*23.7)%64, dir:(i%8)%2?1:-1}));
-  crowd.forEach((c,i)=>{c.who.front=front[['buttons','stripes','tee','braces'][i%4]];c.who.long=i%3===0;if(i%5===1)c.who.skirt=c.who.pants;});
   // distance run so far: faster in the dark, slowing to a stop once the lights return
   const speed=t=>t<T.dark?1:t<T.on+1.2?1.55:Math.max(0,1.55*(1-(t-T.on-1.2)/3.2));
   const dist=[0]; for(let i=1;i<=Math.ceil((END+1)*60);i++)dist[i]=dist[i-1]+speed(i/60)/60;
@@ -94,7 +119,7 @@ export async function start(canvas, data, W_=1080, H_=1920){
     [[.6,3.2,16.5],[.4,2.5,6], [.9,3.1,15.6],[.6,2.6,6.4]],//10 tomorrow
     [[-3.8,4.4,10],[.2,1,-1], [-3,3.8,8.8],[.2,.9,-2.4]], //11 sees her fall
     [[2,4.8,2.6],[.8,.4,-4], [1.4,4,1.4],[.7,.4,-4]], //12
-    [[0,12,6],[0,0,-4], [-3,11,5],[0,0,-4]],              //13 runs around
+    [[0,17,2.5],[0,0,-3.6], [-2,16,1.5],[0,0,-3.7]], //13 runs around
     [[1.2,3,10],[.6,2.6,1.6], [1,3,9.4],[.6,2.6,1.6]],    //14 keep moving
     [[1.1,2.6,-3.2],[-.9,2.1,1.2], [.4,2.5,-2.8],[-.9,2.1,1.1]], //15
     [[-7,2.6,4.2],[-.7,1.2,.4], [-5.6,2.2,3.2],[-.8,1.1,.4]], //16
@@ -139,7 +164,7 @@ export async function start(canvas, data, W_=1080, H_=1920){
   }
 
   // ---- actors ----
-  const A=(who,pos,yaw,pose,face)=>avatar(R,W,who===P.milo?FM:F,who,pos[0],pos[1],pos[2],yaw,pose,face);
+  const A=(who,pos,yaw,pose,face)=>avatar(R,W,who.faces||(who===P.milo?FM:F),who,pos[0],pos[1],pos[2],yaw,pose,face);
   const toward=(a,b)=>Math.atan2(b[0]-a[0],b[2]-a[2]);
   const box=(col,m,o={},mesh=u.box)=>R.add(mesh,m,{tint:hex(col),...o});
   const deco=(tex,x,y,z,s,cam,o={})=>R.add(u.quad,M.chain(M.t(x,y,z),M.ry(Math.atan2(cam[0]-x,cam[2]-z)),M.s(s,o.h||s,1)),{tex,noShadow:true,emit:-1,...o});
@@ -261,7 +286,7 @@ export async function start(canvas, data, W_=1080, H_=1920){
       let x=c.x,z=((c.z+c.dir*D(t)*4.2)%64+64)%64-36,yaw=c.dir>0?0:Math.PI;
       // tighten into a ring around the fallen woman
       const ring=after(t,L[13]-.6,.9)*(1-after(t,L[15]-.3,.8)),inRing=ring>0&&i<8;
-      if(inRing){const b=i*.785+D(t)*1.7,rx=Math.cos(b)*3.1,rz=-4+Math.sin(b)*2.6;x=lerp(x,rx,ring);z=lerp(z,rz,ring);if(ring>.5)yaw=toward([rx,0,rz],[Math.cos(b+.1)*3.1,0,-4+Math.sin(b+.1)*2.6]);}
+      if(inRing){const b=i*.785+D(t)*1.7,rx=Math.cos(b)*3.4,rz=-4+Math.sin(b)*3;x=lerp(x,rx,ring);z=lerp(z,rz,ring);if(ring>.5)yaw=toward([rx,0,rz],[Math.cos(b+.1)*3.4,0,-4+Math.sin(b+.1)*3]);}
       // step aside smoothly from the line between the lens and what it is looking at
       else{ const tg=camT,vx=tg[0]-cam[0],vz=tg[2]-cam[2],len=Math.hypot(vx,vz)||1,k=clamp(((x-cam[0])*vx+(z-cam[2])*vz)/(len*len),0,.9),
           px=x-cam[0]-vx*k,pz=z-cam[2]-vz*k,d=Math.hypot(px,pz),need=k<.2?3.6:2.2;

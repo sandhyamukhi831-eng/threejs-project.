@@ -37,5 +37,19 @@ export function makeHair(R){
     for(const[x,z,dx,y]of[[-.1,.1,-.5,1.0],[.14,-.1,.55,.98],[0,-.2,.12,1.08],[-.2,-.2,-.62,.8],[.24,.14,.66,.78]])
       strand([x*.4,.66,z],[x+dx*.35,y+.06,z],[x+dx,y-.06,z+.08],.1);
     H.messy=finish(o);}
+  const cap=(o,low=.06)=>{piece(o,0,.5,-.02,1.17,.2,1.12,{shade:.9});piece(o,0,(.5+low)/2,-.52,1.15,.5-low,.17,{shade:.82});for(const s of[-1,1])piece(o,s*.555,.3,-.12,.11,.4,.8,{shade:.85});};
+  const ball=(o,x,y,z,d,shade=1)=>piece(o,x,y,z,d,d,d,{r:d*.48,shade});
+  { const o=[];for(let i=0;i<46;i++){const a=i*2.39996,k=i/46,y=.86-k*.6,R=.22+k*.52,x=Math.sin(a)*R,z=Math.cos(a)*R-.08;if(z>.4&&y<.55)continue;ball(o,x,y,z,.36,.8+(i%5)*.08);}H.afro=finish(o);}
+  { const o=[];cap(o,.0);for(let i=0;i<34;i++){const a=i*2.39996,k=i/34,x=Math.sin(a)*k*.52,z=Math.cos(a)*k*.5;ball(o,x,.62-k*k*.1,z,.24,.85+(i%4)*.1);}for(let i=0;i<7;i++)ball(o,-.45+i*.15,.46,.52,.19,1);H.curly=finish(o);}
+  { const o=[];cap(o);for(let i=0;i<26;i++){const a=i*2.39996,k=Math.sqrt(i/26),x=Math.sin(a)*k*.5,z=Math.cos(a)*k*.48;
+      o.push(...lock([x*.8,.52,z*.8],[x*1.1,.78,z*1.1],[x*1.45,.98-k*.16,z*1.35],.2,.1,.8+(i%4)*.12));}H.spiky=finish(o);}
+  { const o=[];base(o,-.34);for(const s of[-1,1]){piece(o,s*.59,-.05,-.04,.2,.9,.9,{rz:s*.05,shade:.95,r:.1});piece(o,s*.5,-.44,.04,.24,.18,.8,{shade:1.05});}
+    piece(o,0,-.08,-.55,1.2,.85,.22,{shade:.88});piece(o,0,.6,.05,1.16,.2,1.06,{r:.1,shade:1.05});piece(o,0,.43,.53,1.12,.2,.14,{shade:1});H.bob=finish(o);}
+  { const o=[];base(o,-.24);piece(o,0,.62,.08,1.1,.18,.98,{shade:1});for(const s of[-1,1]){ball(o,s*.72,.18,-.18,.26,.75);ball(o,s*.82,-.08,-.18,.34,1);ball(o,s*.86,-.36,-.18,.27,.92);ball(o,s*.86,-.56,-.18,.18,1.05);}
+    piece(o,0,.44,.53,1.06,.14,.13,{shade:.9});H.pigtails=finish(o);}
+  { const o=[];cap(o,-.1);piece(o,0,.6,.02,1.12,.18,1.02,{shade:1.05});ball(o,0,.5,-.68,.34,.85);o.push(...lock([0,.5,-.7],[0,.3,-1.12],[0,-.55,-.8],.42,.24,1));H.ponytail=finish(o);}
+  { const o=[];piece(o,0,.47,-.04,1.15,.14,1.08,{r:.07,shade:.8});piece(o,0,.2,-.52,1.14,.42,.09,{shade:.72});for(const s of[-1,1])piece(o,s*.555,.28,-.16,.07,.34,.72,{shade:.76});H.buzz=finish(o);}
+  { const o=[];for(const s of[-1,1])piece(o,s*.57,.08,-.18,.13,.34,.7,{shade:.9});piece(o,0,.04,-.55,1.1,.34,.15,{shade:.85});H.bald=finish(o);}
+  { const o=[];for(const s of[-1,1])piece(o,s*.555,.24,-.14,.08,.3,.7,{shade:.5});for(let i=0;i<8;i++)piece(o,0,.68+Math.sin(i/7*3.14)*.2,.46-i*.135,.2,.4,.17,{rx:.5-i*.15,shade:.85+(i%3)*.14,r:.06});H.mohawk=finish(o);}
   return H;
 }
