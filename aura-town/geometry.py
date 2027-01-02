@@ -233,7 +233,7 @@ class GLB:
         return len(self.accessors) - 1
 
     def material(self, color, rough=.65, metal=0.0, emit=0.0, image=None, alpha=False, name=None):
-        key = (color, rough, metal, emit, id(image), alpha)
+        key = (color, rough, metal, emit, id(image), alpha, name)
         if key in self._mat:
             return self._mat[key]
         lin = [((color >> s & 255) / 255) ** 2.2 for s in (16, 8, 0)]

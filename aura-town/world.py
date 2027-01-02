@@ -1,6 +1,7 @@
 """The town: terrain, river and waterfall, boat, street, buildings, nature, mountains and clouds."""
 import numpy as np
 from geometry import Mesh, grid_indices, blob, sphere, lathe, fbm, surface_normals, PI
+import procedural
 
 RIVER_Z, RIVER_W, FALL_X = -30.0, 7.0, 34.0
 
@@ -34,7 +35,7 @@ def terrain(kit, world, n=430, half=130):
     for color, mask in groups.items():
         used, inv = np.unique(tri[mask], return_inverse=True)
         m = Mesh(pos[used], nrm[used], inv.reshape(-1))
-        kit.put(world, ("terrain", color), lambda m=m: m, color, rough=.95)
+        kit.put(world, ("terrain", color), lambda m=m: m, color, rough=.95, name="pom:stone" if color == 0x8b8378 else None)
 
 
 def water(kit, world):
@@ -90,14 +91,14 @@ def boat(kit, world):
         return Mesh(m.pos * shrink + [0, (1 - shrink) * .8, 0], -n if flip else n, m.idx)
 
     kit.put(root, "hull.out", lambda: skin(False, 1.0), 0xc0392b, rough=.4)
-    kit.put(root, "hull.in", lambda: skin(True, .95), 0x9a6a3c, rough=.7)
+    kit.put(root, "hull.in", lambda: skin(True, .95), 0x9a6a3c, rough=.7, name="pom:plank")
     for s in (-1, 1):
         pts = [((u - .5) * 9.6, .75 + .55 * (2 * u - 1) ** 4, s * 1.9 * np.sin(PI * np.clip(u * .93 + .035, 0, 1)) ** .6) for u in np.linspace(0, 1, 13)]
         kit.tube(root, 0xf2d06b, pts, .11)
         kit.tube(root, 0xa9713f, [(-1.5 * s, .95, s * 1.6), (-.4 * s, .2, s * 3.6)], .07)
         kit.box(root, 0xa9713f, (-.25 * s, .02, s * 3.9), (.35, .07, .95), .03, rot=(s * .55, 0, 0))
     for x in (-2.6, 0, 2.6):
-        kit.box(root, 0x8a5a2e, (x, .55, 0), (.55, .1, 3.2), .03)
+        kit.box(root, 0x8a5a2e, (x, .55, 0), (.55, .1, 3.2), .03, name="pom:plank")
     kit.cyl(root, 0x8a5a2e, (4.5, 1.9, 0), .07, 1.8)
     kit.box(root, 0xffd23f, (4.05, 2.5, 0), (.85, .55, .04), .015)
     kit.cyl(root, 0x7f8c9b, (-3.6, .8, .7), .3, .5, top=.38, metal=.8, rough=.35)
@@ -108,8 +109,9 @@ def boat(kit, world):
 def house(kit, world, x, z, yaw, w, h, d, wall, roof, name, shop=None):
     g = kit.g
     r = g.node(world, name=name, pos=(x, 0, z), rot=(0, yaw, 0))
-    kit.box(r, 0x9a9188, (0, .2, 0), (w + .3, .4, d + .3), .1)
-    kit.box(r, wall, (0, h / 2 + .3, 0), (w, h, d), .14, rough=.85)
+    kit.box(r, 0x9a9188, (0, .2, 0), (w + .3, .4, d + .3), .1, name="pom:stone")
+    finish = "pom:brick" if name in ("Bakery", "House.1", "House.3", "House.6", "House.9", "House.12") else "pom:plaster"
+    kit.box(r, wall, (0, h / 2 + .3, 0), (w, h, d), .14, rough=.85, name=finish)
     rise, over = w * .34, .45
     slope = np.hypot(w / 2 + over, rise)
     ang = np.arctan2(rise, w / 2 + over)
@@ -123,16 +125,12 @@ def house(kit, world, x, z, yaw, w, h, d, wall, roof, name, shop=None):
             idx += [base, base + 1, base + 2]
         return Mesh(pos, nrm, idx)
 
-    kit.put(r, ("gable", w, h, d), gable, wall, rough=.85)
-    rows = 9
+    kit.put(r, ("gable", w, h, d), gable, wall, rough=.85, name=finish)
     for s in (-1, 1):
-        for i in range(rows):
-            t = (i + .5) / rows
-            px, py = s * (w / 2 + over) * (1 - t), h + .3 + rise * t
-            shade = roof if i % 2 else ((roof >> 1 & 0x7f7f7f) + (roof >> 2 & 0x3f3f3f) + (roof >> 3 & 0x1f1f1f))
-            kit.box(r, shade, (px, py + .08, 0), (slope / rows + .14, .13, d + .7), .055, rot=(0, 0, -s * ang))
+        kit.box(r, roof, (s * (w / 2 + over) / 2, h + .38 + rise / 2, 0), (slope + .1, .18, d + .7), .04,
+                rot=(0, 0, -s * ang), rough=.75, name="pom:shingle" if s > 0 else "pom:shingleR")
     kit.cyl(r, roof, (0, h + .3 + rise + .1, 0), .13, d + .8, rot=(PI / 2, 0, 0))
-    kit.box(r, 0xa65343, (w * .25, h + rise * .75 + .3, -d * .2), (.5, 1.3, .5), .05)
+    kit.box(r, 0xa65343, (w * .25, h + rise * .75 + .3, -d * .2), (.5, 1.3, .5), .05, name="pom:brick")
     kit.box(r, 0x70422a, (w * .25, h + rise * .75 + 1.02, -d * .2), (.66, .18, .66), .04)
     front = d / 2
     kit.box(r, 0xf4ead4, (0, 1.38, front + .02), (1.22, 2.2, .14), .05)
@@ -183,12 +181,12 @@ def tree(kit, world, x, z, s, kind, seed):
 
 
 def street(kit, world):
-    kit.box(world, 0x585c66, (-8, -.06, 0), (90, .1, 5.2), .03, rough=.92)
+    kit.box(world, 0x585c66, (-8, -.06, 0), (90, .1, 5.2), .03, rough=.92, name="pom:asphalt")
+    kit.box(world, 0xb7a58a, (-5, -.06, -4.9), (17, .1, 1.7), .03, rough=.9, name="pom:cobble")
     for i in range(-26, 19):
         kit.box(world, 0xf4f1e4, (i * 2, 0, 0), (1.0, .03, .14), .012)
     for s in (-1, 1):
-        for i in range(-34, 24):
-            kit.box(world, 0xc9c3b6 if i % 2 else 0xbdb6a8, (i * 1.5, .0, s * 3.35), (1.46, .16, 1.45), .05)
+        kit.box(world, 0xc6c0b3, (-8.25, 0, s * 3.35), (87, .16, 1.45), .05, rough=.85, name="pom:paver")
     for i in range(7):
         kit.box(world, 0xf7f7f2, (7.6, .005, -2.1 + i * .7), (3.4, .025, .38), .01)
     for x in (-20, -12, -4, 11, 19):
@@ -232,7 +230,7 @@ def buildings(kit, world):
         n += 1
     # bakery counter with bread
     stall = kit.g.node(world, name="BreadStall", pos=(-9, 0, -2.85))
-    kit.box(stall, 0x9a6336, (.2, .95, .1), (2.6, .14, .85), .05)
+    kit.box(stall, 0x9a6336, (.2, .95, .1), (2.6, .14, .85), .05, name="pom:plank")
     for x in (-.9, 1.3):
         kit.box(stall, 0x7a4a28, (x, .45, .1), (.14, .9, .7), .04)
     for i in range(7):
@@ -242,7 +240,13 @@ def buildings(kit, world):
 
 def nature(kit, world):
     rng = np.random.default_rng(11)
-    for x, z in ((-13.6, -5.4), (4.8, -6), (13, -5.6), (21, -5.6), (-19, -5.6), (-12, 7), (17, 7.5), (-34, 5), (36, 4), (-4.5, -15)):
+    for i, (x, z, pink) in enumerate(((-16.2, 5.6, False), (1.8, 6.4, True), (10.5, 8.6, False), (-7.5, 8.8, True), (13.2, -4.9, False))):
+        procedural.branching_tree(kit, world, x, z, 300 + i, pink)
+    procedural.well(kit, world, -3.2, 6.6)
+    procedural.bridge(kit, world, -19, RIVER_Z)
+    for a, b in ((-23.5, -18.8), (-14.5, -5.5), (-1, 5.5), (8, 19.5)):
+        procedural.fence(kit, world, (a, 0, 4.5), (b, 0, 4.5))
+    for x, z in ((-13.6, -5.4), (4.8, -6), (21, -5.6), (-19, -5.6), (-34, 5), (36, 4), (-4.5, -15)):
         tree(kit, world, x, z, rng.uniform(.9, 1.2), int(rng.integers(0, 2)), int(abs(x * 13 + z * 7)))
     count = 0
     while count < 170:

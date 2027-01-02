@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { applyPOM, pomStrength } from './pom.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -53,6 +54,7 @@ export function setView(key) {
   c.updateProjectionMatrix();
   sun.target.position.fromArray(v.target);
   sun.position.fromArray(v.target).add(sunOffset);
+  camera.lookAt(sun.target.position);
   controls.update();
 }
 
@@ -65,6 +67,12 @@ export async function load(url) {
     o.castShadow = !p;
     o.receiveShadow = !p;
   });
+  const jobs = new Map();
+  gltf.scene.traverse((o) => {
+    const m = o.isMesh && o.material;
+    if (m && m.name.startsWith('pom:') && !jobs.has(m)) jobs.set(m, applyPOM(m, m.name.slice(4).replace(/_\d+$/, ''), url.slice(0, url.lastIndexOf('/') + 1)));
+  });
+  await Promise.all(jobs.values());
   scene.add(gltf.scene);
   setView(1);
 }
@@ -79,4 +87,8 @@ addEventListener('resize', () => {
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
 });
-addEventListener('keydown', (e) => VIEWS[e.key] && setView(e.key));
+export const togglePOM = (on = !pomStrength.value) => { pomStrength.value = on ? 1 : 0; };
+addEventListener('keydown', (e) => {
+  if (e.key === 'p') togglePOM();
+  if (VIEWS[e.key]) setView(e.key);
+});

@@ -13,6 +13,9 @@ npm run dev
 | --- | --- |
 | `geometry.py` | Rounded boxes, lathes, tubes, noise blobs and the GLB writer |
 | `characters.py` | Milo, Jax, Dad, Baker, grandmas, babies and townspeople |
+| `procedural.py` | Branching trees, picket fences, arched stone bridge, well |
+| `textures.py` | Tiling height maps (brick, shingles, cobbles, pavers, planks, stone) |
+| `src/pom.js` | Parallax occlusion mapping with self shadowing (press `P` to compare) |
 | `world.py` | Terrain, street, bakery and houses, river, waterfall, boat, trees, mountains, clouds |
 
 Limbs and heads are separate named nodes (for example `Milo.arm.R`), ready to animate.

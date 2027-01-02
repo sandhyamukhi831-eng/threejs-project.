@@ -3,7 +3,7 @@ import { load, render } from './viewer.js';
 const hint = document.querySelector('p');
 load(`${import.meta.env.BASE_URL}aura_town.glb`)
   .then(() => {
-    hint.textContent = 'Drag to orbit · Scroll to zoom · 1 Cast · 2 Milo · 3 Street · 4 River · 5 Town';
+    hint.textContent = 'Drag to orbit · Scroll to zoom · 1 Cast · 2 Milo · 3 Street · 4 River · 5 Town · P parallax on/off';
     const tick = () => { render(); requestAnimationFrame(tick); };
     tick();
   })
